@@ -1,0 +1,34 @@
+upl_id,nombre,localidad,localidad_pct,estrato_moda,poblacion,n_manzanas
+UPL01,Sumapáz,Sumapaz,100.0,,3305,
+UPL02,Cuenca del Tunjuelo,Usme,63.7,1,19888,129
+UPL03,Arborizadora,Ciudad Bolivar,98.9,1,419987,2995
+UPL04,Lucero,Ciudad Bolivar,100.0,1,251206,2548
+UPL05,Usme - Entrenubes,Usme,79.5,1,297366,2582
+UPL06,Cerros Orientales,Santa Fe,27.5,1,2658,498
+UPL07,Torca,Suba,88.2,0,120770,122
+UPL08,Britalia,Suba,100.0,4,249108,605
+UPL09,Suba,Suba,100.0,2,175344,602
+UPL10,Tibabuyes,Suba,100.0,2,291896,1071
+UPL11,Engativá,Engativa,100.0,2,440572,1788
+UPL12,Fontibón,Fontibon,100.0,3,228885,1065
+UPL13,Tintal,Kennedy,100.0,3,349661,753
+UPL14,Patio Bonito,Kennedy,100.0,2,289506,1416
+UPL15,Porvenir,Bosa,92.9,1,312686,615
+UPL16,Edén,Bosa,64.2,2,302662,1570
+UPL17,Bosa,Bosa,76.1,2,334541,2063
+UPL18,Kennedy,Kennedy,94.8,3,271096,1799
+UPL19,Tunjuelito,Tunjuelito,99.3,2,175728,796
+UPL20,Rafael Uribe,Usme,61.5,2,426931,3079
+UPL21,San Cristóbal,San Cristobal,97.2,2,304818,2306
+UPL22,Restrepo,Rafael Uribe Uribe,54.6,3,201150,1436
+UPL23,Centro Histórico,Santa Fe,41.9,3,204020,1683
+UPL24,Chapinero,Chapinero,99.9,6,160674,865
+UPL25,Usaquén,Usaquen,100.0,6,247931,1135
+UPL26,Toberín,Usaquen,100.0,3,299983,1143
+UPL27,Niza,Suba,100.0,5,171062,1103
+UPL28,Rincón de Suba,Suba,100.0,2,277232,1362
+UPL29,Tabora,Engativa,100.0,3,343872,2257
+UPL30,Salitre,Fontibon,71.8,4,203650,835
+UPL31,Puente Aranda,Puente Aranda,100.0,3,249697,1817
+UPL32,Teusaquillo,Teusaquillo,100.0,4,155013,1008
+UPL33,Barrios Unidos,Barrios Unidos,100.0,3,135762,1205
