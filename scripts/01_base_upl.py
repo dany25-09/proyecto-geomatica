@@ -32,22 +32,46 @@ def leer():
     return ruta
 
 
-def cargar(ruta):
+def atributos():
+    """Localidad de mayor intersección territorial según el eje E1."""
+    ruta = ROOT / "datos_crudos/unidadplaneamientolocal.gpkg"
+    with sqlite3.connect(ruta.as_uri() + "?mode=ro", uri=True) as db:
+        rows = db.execute(
+            "SELECT trim(CODIGO_UPL), SECTOR, VOCACION FROM UnidadPlaneamientoLocal"
+        ).fetchall()
+    verificar([r[0] for r in rows], ruta)
+    with (ROOT / "csv/e1_socioeconomico.csv").open(encoding="utf-8-sig") as f:
+        socio = list(csv.DictReader(f))
+    verificar([r["upl_id"] for r in socio], "e1_socioeconomico")
+    localidades = {r["upl_id"]: r["localidad"] for r in socio}
+    resultado = {}
+    for uid, sector, vocacion in rows:
+        campos = dict(localidad=localidades[uid], sector=sector, vocacion=vocacion)
+        for campo, valor in campos.items():
+            if not valor or not valor.strip():
+                raise ValueError(f"{uid}: falta {campo} en los insumos")
+        resultado[uid] = {k: v.strip() for k, v in campos.items()}
+    return resultado
+
+
+def cargar(ruta, atributos_upl):
     import geopandas as gpd
     from sqlalchemy import create_engine, text
     upl = gpd.read_file(ruta, layer="upl")
     if not (upl.geometry.is_valid & ~upl.geometry.is_empty &
             upl.geom_type.eq("MultiPolygon")).all():
         raise ValueError("Revisar geometrías de la capa upl")
-    datos = [dict(uid=r.upl_id, nombre=r.nombre, wkb=r.geometry.wkb)
+    datos = [dict(uid=r.upl_id, nombre=r.nombre, wkb=r.geometry.wkb,
+                  **atributos_upl[r.upl_id])
              for r in upl.itertuples()]
     with create_engine(os.environ["POSTGIS_DSN"]).begin() as db:
         db.execute(text("""
-            INSERT INTO comun.upl (upl_id,nombre,geom,area_ha)
-            SELECT :uid,:nombre,g,ST_Area(g)/10000
+            INSERT INTO comun.upl (upl_id,nombre,geom,area_ha,localidad,sector,vocacion)
+            SELECT :uid,:nombre,g,ST_Area(g)/10000,:localidad,:sector,:vocacion
             FROM (SELECT ST_GeomFromWKB(:wkb,9377) AS g) AS fuente
             ON CONFLICT (upl_id) DO UPDATE SET nombre=excluded.nombre,
-                geom=excluded.geom,area_ha=excluded.area_ha
+                geom=excluded.geom,area_ha=excluded.area_ha,
+                localidad=excluded.localidad,sector=excluded.sector,vocacion=excluded.vocacion
         """), datos)
         verificar(list(db.execute(text("SELECT upl_id FROM comun.upl")).scalars()), "comun.upl")
 
@@ -58,6 +82,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     ruta = leer()
     print("33 UPL únicas en la capa y los tres CSV. MultiPolygon, EPSG:9377.")
+    attrs = atributos()
+    print("33 UPL con localidad, sector y vocación completos en las fuentes.")
     if args.cargar:
-        cargar(ruta)
+        cargar(ruta, attrs)
         print("Carga confirmada en comun.upl.")
