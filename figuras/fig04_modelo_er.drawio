@@ -1,0 +1,68 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Modelo físico">
+    <mxGraphModel pageWidth="1200" pageHeight="850">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="vt" parent="1" vertex="1" value="Modelo relacional geoespacial · PostgreSQL / PostGIS · SRID 9377" style="rounded=0;whiteSpace=wrap;fillColor=#DAE8FC;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="25" y="15" width="1150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v0" parent="1" vertex="1" value="comun.upl&#10;PK upl_id&#10;nombre&#10;localidad&#10;sector&#10;area_ha&#10;vocacion&#10;geom · MultiPolygon" style="rounded=0;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#486178;fontColor=#17324D;fontSize=15;spacing=6;">
+          <mxGeometry x="430" y="295" width="330" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="v1" parent="1" vertex="1" value="e1.estrato&#10;PK est_id&#10;estrato&#10;FK upl_id&#10;geom · MultiPolygon" style="rounded=0;whiteSpace=wrap;fillColor=#DAE8FC;strokeColor=#486178;fontColor=#17324D;fontSize=15;spacing=6;">
+          <mxGeometry x="25" y="90" width="330" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="v2" parent="1" vertex="1" value="e1.poblacion&#10;PK FK upl_id&#10;anio&#10;poblacion&#10;estrato_moda" style="rounded=0;whiteSpace=wrap;fillColor=#DAE8FC;strokeColor=#486178;fontColor=#17324D;fontSize=15;spacing=6;">
+          <mxGeometry x="430" y="90" width="330" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="v3" parent="1" vertex="1" value="e2.estaciones_transporte&#10;PK est_id&#10;nombre&#10;tipo&#10;FK upl_id&#10;nodo_id&#10;geom · Point" style="rounded=0;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#486178;fontColor=#17324D;fontSize=15;spacing=6;">
+          <mxGeometry x="25" y="305" width="330" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="v4" parent="1" vertex="1" value="e2.sitp&#10;PK sitp_id&#10;nombre&#10;FK upl_id&#10;geom · MultiPolygon" style="rounded=0;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#486178;fontColor=#17324D;fontSize=15;spacing=6;">
+          <mxGeometry x="25" y="550" width="330" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="v5" parent="1" vertex="1" value="e3.nodos_peatonales&#10;PK nodo_id&#10;FK upl_id&#10;geom · Point" style="rounded=0;whiteSpace=wrap;fillColor=#E1D5E7;strokeColor=#486178;fontColor=#17324D;fontSize=15;spacing=6;">
+          <mxGeometry x="840" y="305" width="330" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="v6" parent="1" vertex="1" value="e3.red_peatonal&#10;PK arista_id&#10;FK nodo_origen&#10;FK nodo_destino&#10;longitud_m&#10;tipo&#10;geom · MultiLineString" style="rounded=0;whiteSpace=wrap;fillColor=#E1D5E7;strokeColor=#486178;fontColor=#17324D;fontSize=15;spacing=6;">
+          <mxGeometry x="840" y="555" width="330" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="v7" parent="1" vertex="1" value="e3.ciclorruta&#10;PK cr_id&#10;nombre&#10;tipo&#10;long_m&#10;geom · MultiLineString" style="rounded=0;whiteSpace=wrap;fillColor=#E1D5E7;strokeColor=#486178;fontColor=#17324D;fontSize=15;spacing=6;">
+          <mxGeometry x="840" y="90" width="330" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="v8" parent="1" vertex="1" value="e4.acceso_upl&#10;PK FK upl_id&#10;cob_transporte&#10;dist_peatonal_m&#10;m_cicloruta&#10;poblacion&#10;estrato_moda&#10;idx_acceso&#10;geom · MultiPolygon" style="rounded=0;whiteSpace=wrap;fillColor=#F8CECC;strokeColor=#486178;fontColor=#17324D;fontSize=15;spacing=6;">
+          <mxGeometry x="430" y="555" width="330" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" parent="1" edge="1" source="v0" target="v1" value="0..1 : N" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;endArrow=none;exitX=0.15;exitY=0;entryX=1;entryY=0.65;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" parent="1" edge="1" source="v0" target="v2" value="1 : 0..1" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" parent="1" edge="1" source="v0" target="v3" value="0..1 : N" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" parent="1" edge="1" source="v0" target="v4" value="0..1 : N" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;endArrow=none;exitX=0.15;exitY=1;entryX=1;entryY=0.35;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" parent="1" edge="1" source="v0" target="v5" value="0..1 : N" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" parent="1" edge="1" source="v0" target="v8" value="1 : 0..1" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e18" parent="1" edge="1" source="v5" target="v6" value="origen 0..1 : N" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;endArrow=none;exitX=0.26;exitY=1;entryX=0.26;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e19" parent="1" edge="1" source="v5" target="v6" value="destino 0..1 : N" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;endArrow=none;exitX=0.74;exitY=1;entryX=0.74;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="vn" parent="1" vertex="1" value="PK = clave primaria     FK = clave foránea     N = cero o más registros.     Las líneas representan restricciones declaradas en schema.sql." style="rounded=0;whiteSpace=wrap;fillColor=#F5F5F5;strokeColor=#486178;fontColor=#17324D;fontSize=14;spacing=6;">
+          <mxGeometry x="25" y="780" width="1150" height="45" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,83 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Arquitectura">
+    <mxGraphModel pageWidth="1200" pageHeight="850">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="vt" parent="1" vertex="1" value="Accesibilidad al transporte público en Bogotá • Arquitectura de procesamiento" style="rounded=0;whiteSpace=wrap;fillColor=#DAE8FC;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="35" y="25" width="1120" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="v00" parent="1" vertex="1" value="DANE y estratificación&#10;+ capa UPL · EPSG:9377" style="rounded=0;whiteSpace=wrap;fillColor=#F5F5F5;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="45" y="115" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v01" parent="1" vertex="1" value="GeoPandas y pandas&#10;Estrato modal y población" style="rounded=0;whiteSpace=wrap;fillColor=#DAE8FC;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="45" y="315" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" parent="1" edge="1" source="v00" target="v01" value="" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v02" parent="1" vertex="1" value="E1 · Perfil socioeconómico" style="rounded=0;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="45" y="460" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" parent="1" edge="1" source="v01" target="v02" value="" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v10" parent="1" vertex="1" value="Estaciones troncales&#10;+ capa UPL · EPSG:9377" style="rounded=0;whiteSpace=wrap;fillColor=#F5F5F5;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="430" y="115" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v11" parent="1" vertex="1" value="Shapely y GeoPandas&#10;Buffers de 300, 500 y 800 m" style="rounded=0;whiteSpace=wrap;fillColor=#DAE8FC;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="430" y="315" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" parent="1" edge="1" source="v10" target="v11" value="" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v12" parent="1" vertex="1" value="E2 · Fracción de área cubierta" style="rounded=0;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="430" y="460" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" parent="1" edge="1" source="v11" target="v12" value="" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v20" parent="1" vertex="1" value="OpenStreetMap, TM y SITP&#10;+ capa UPL · EPSG:9377" style="rounded=0;whiteSpace=wrap;fillColor=#F5F5F5;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="815" y="115" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v21" parent="1" vertex="1" value="OSMnx y NetworkX&#10;Caminos mínimos por red" style="rounded=0;whiteSpace=wrap;fillColor=#DAE8FC;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="815" y="315" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" parent="1" edge="1" source="v20" target="v21" value="" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v22" parent="1" vertex="1" value="E3 · Distancias por modo" style="rounded=0;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="815" y="460" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" parent="1" edge="1" source="v21" target="v22" value="" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="vv" parent="1" vertex="1" value="Python · Validación de claves por upl_id en los tres CSV y la capa UPL" style="rounded=0;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="150" y="590" width="890" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e19" parent="1" edge="1" source="v02" target="vv" value="" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e20" parent="1" edge="1" source="v12" target="vv" value="" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e21" parent="1" edge="1" source="v22" target="vv" value="" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="vdb" parent="1" vertex="1" value="PostgreSQL + PostGIS · Carga de comun.upl y consultas espaciales" style="rounded=0;whiteSpace=wrap;fillColor=#DAE8FC;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="45" y="720" width="530" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="vres" parent="1" vertex="1" value="Integración por UPL y mapas finales&#10;Etapa prevista" style="rounded=0;whiteSpace=wrap;fillColor=#F5F5F5;strokeColor=#486178;fontColor=#17324D;fontSize=16;spacing=6;">
+          <mxGeometry x="630" y="720" width="525" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="e24" parent="1" edge="1" source="vv" target="vdb" value="GeoPackage" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e25" parent="1" edge="1" source="vv" target="vres" value="CSV" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#40566A;fontSize=13;labelBackgroundColor=#FFFFFF;dashed=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

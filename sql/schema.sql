@@ -45,7 +45,7 @@ CREATE SCHEMA IF NOT EXISTS e4;     -- Kevin   -> resultado integrado + consulta
 CREATE TABLE IF NOT EXISTS comun.upl (
     upl_id        TEXT PRIMARY KEY,                 -- CODIGO_UPL (p. ej. 'UPL25'), como texto
     nombre        TEXT,                             -- NOMBRE
-    localidad     TEXT,                             -- localidad (join espacial; base del reparto de población)
+    localidad     TEXT,                             -- localidad (join espacial)
     sector        TEXT,                             -- SECTOR (Norte, Centro Ampliado, ...)
     area_ha       DOUBLE PRECISION,                 -- AREA_HA
     vocacion      TEXT,                             -- VOCACION (Urbano / Urbano-Rural)
@@ -56,7 +56,7 @@ CREATE INDEX IF NOT EXISTS idx_upl_geom
     ON comun.upl USING GIST (geom);
 
 COMMENT ON TABLE comun.upl IS
-    'Capa base de UPL (upl.gpkg). Referencia espacial común; todos se unen por upl_id. '
+    'Capa base de UPL (upl_9377.gpkg). Referencia espacial común; todos se unen por upl_id. '
     'POT Decreto 555 de 2021; reemplaza a la antigua UPZ.';
 
 -- =====================================================================
@@ -78,18 +78,16 @@ CREATE INDEX IF NOT EXISTS idx_e1_estrato_upl
     ON e1.estrato (upl_id);
 
 -- Población por UPL (proyecciones DANE-SDP, base CNPV 2018; año 2024).
--- Método elegido: población 2024 por LOCALIDAD repartida a cada UPL por área (ver plan §4.1).
--- El DANE publica por localidad/UPZ, no por UPL; el reparto por área es el supuesto declarado.
+-- Proyección directa por UPL, según scripts/03_poblacion.py.
 CREATE TABLE IF NOT EXISTS e1.poblacion (
     upl_id        TEXT PRIMARY KEY REFERENCES comun.upl(upl_id),
     anio          SMALLINT NOT NULL DEFAULT 2024,
-    poblacion     INTEGER CHECK (poblacion >= 0),   -- repartida de la localidad por área de la UPL
+    poblacion     INTEGER CHECK (poblacion >= 0),   -- proyección por UPL
     estrato_moda  SMALLINT CHECK (estrato_moda BETWEEN 0 AND 6)  -- estrato predominante
 );
 
 COMMENT ON TABLE e1.poblacion IS
-    'Población por UPL (DANE-SDP, CNPV 2018, proyección 2024). Reparto: población de la '
-    'localidad asignada a sus UPL en proporción al area. NULL = sin dato, no imputar 0.';
+    'Proyección DANE 2024 por UPL. NULL indica dato ausente.';
 
 -- =====================================================================
 -- 4. EJE BUFFERS / ÁREAS DE SERVICIO  (esquema: e2 — Sebastián)
@@ -180,7 +178,7 @@ CREATE INDEX IF NOT EXISTS idx_e3_ciclorruta_geom
 
 CREATE TABLE IF NOT EXISTS e4.acceso_upl (
     upl_id            TEXT PRIMARY KEY REFERENCES comun.upl(upl_id),
-    cob_transporte    DOUBLE PRECISION,   -- % de la UPL dentro del buffer (eje e2)
+    cob_transporte    DOUBLE PRECISION,   -- fracción de la UPL dentro del buffer (eje e2)
     dist_peatonal_m   DOUBLE PRECISION,   -- distancia real caminando a la estación (eje e3)
     m_cicloruta       DOUBLE PRECISION,   -- opcional (contexto)
     poblacion         INTEGER,            -- del eje e1
@@ -193,7 +191,7 @@ CREATE INDEX IF NOT EXISTS idx_e4_acceso_geom
     ON e4.acceso_upl USING GIST (geom);
 
 COMMENT ON TABLE e4.acceso_upl IS
-    'Vista integrada final. Se arma uniendo los CSV de los 4 ejes por upl_id (cierre: Daniel).';
+    'Tabla de resultados integrados por upl_id.';
 
 -- =====================================================================
 -- 7. CONSULTAS DE EJEMPLO (las mismas del plan, para el paper III-D / IV)
