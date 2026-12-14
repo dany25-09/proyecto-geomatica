@@ -1,3 +1,10 @@
 /BORRADOR_Daniel_Resumen_introduccion.md
 /GUIA_REDACCION_Daniel.md
 figuras/TEXTO_FIGURAS_e1_Daniel.md
+
+# Eje e3 (Edwin). Caché de Overpass y grafo peatonal: se regeneran con
+# scripts/05_descarga_e3.py y scripts/06_red_peatonal_e3.py. No se versionan.
+__pycache__/
+*.pyc
+datos_crudos/e3/
+datos_procesados/e3_grafo.graphml
