@@ -36,11 +36,22 @@ GRAFO = PROC / "e3_grafo.graphml"
 ESTACIONES_GPKG = PROC / "e3_estaciones_transporte.gpkg"
 ACCESO_CSV = CSV / "e3_acceso_red_upl.csv"
 SENS_CSV = CSV / "e3_sensibilidad_red.csv"
+SENS_CIUDAD_CSV = CSV / "e3_sensibilidad_ciudad.csv"
 RESUMEN_JSON = CSV / "e3_resumen.json"
 ESQUEMA_SQL = SQL / "e3_esquema.sql"
 
-# UPL que el eje reporta aparte: no entran al grafo ni al min-max de idx_red.
-# Se reconocen por el nombre del CSV de Daniel (clave upl_id).
+# Estratificación por manzana (DEC-532). La capa ya está en el repo (Daniel).
+# Si falta, se descarga desde Datos Abiertos / datos.gov.co.
+MANZANAS_URL = (
+    "https://www.datos.gov.co/dataset/Estratificaci-n-Manzana-Bogot-D-C-/jq9g-vpwb/about_data"
+)
+MANZANAS_GEOJSON = (
+    "https://www.datos.gov.co/api/geospatial/jq9g-vpwb?method=export&format=GeoJSON"
+)
+
+# Las tres UPL rurales se marcan para el reporte. Solo Sumapaz queda fuera
+# del grafo: Cuenca del Tunjuelo y Cerros Orientales sí entran, para que
+# los nodos que caen dentro tengan distancia.
 _RURALES = ("sumapaz", "cerros orientales", "cuenca del tunjuelo")
 
 # Un paradero a más de esta distancia de la red no se usa como fuente de Dijkstra:
@@ -59,6 +70,10 @@ def _sin_tilde(texto: str) -> str:
 def es_nombre_rural(nombre: str) -> bool:
     limpio = _sin_tilde(nombre)
     return any(marca in limpio for marca in _RURALES)
+
+
+def es_sumapaz(nombre: str) -> bool:
+    return "sumapaz" in _sin_tilde(nombre)
 
 
 def cargar_upl() -> gpd.GeoDataFrame:

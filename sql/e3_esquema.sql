@@ -7,12 +7,13 @@
 -- que usa Daniel en csv/e1_socioeconomico.csv.
 --
 -- Este archivo no modifica sql/schema.sql. Crea solo el esquema e3.
--- Los identificadores de nodo son BIGINT: los osmid de OpenStreetMap
--- ya no caben en INTEGER.
+-- nodo_id, nodo_origen y nodo_destino son INTEGER, como los definió Kevin.
+-- El osmid de OpenStreetMap no cabe en INTEGER: al cargar, 08 asigna un
+-- id entero correlativo (1..n) y aristas y estaciones apuntan a ese id.
 --
 -- Cómo cargarlo:
 --   psql -d geomatica -f sql/e3_esquema.sql
---   POSTGIS_DSN=postgresql://usuario:clave@localhost:5432/geomatica \
+--   POSTGIS_DSN=postgresql+psycopg2://usuario:clave@localhost:5432/geomatica \
 --     python scripts/08_carga_postgis_e3.py
 --
 -- El grafo y la caché de OSM no van en git. Se regeneran con
@@ -29,7 +30,7 @@ DROP TABLE IF EXISTS e3.nodos_peatonales CASCADE;
 
 -- Vértices del grafo peatonal (intersecciones de la red walk).
 CREATE TABLE e3.nodos_peatonales (
-    nodo_id    BIGINT PRIMARY KEY,
+    nodo_id    INTEGER PRIMARY KEY,
     upl_id     TEXT,
     geom       geometry(Point, 9377) NOT NULL
 );
@@ -39,13 +40,14 @@ CREATE INDEX idx_e3_nodos_upl  ON e3.nodos_peatonales (upl_id);
 
 COMMENT ON TABLE e3.nodos_peatonales IS
     'Nodos de la red peatonal OSMnx (network_type=walk), EPSG:9377. '
+    'nodo_id es INTEGER (schema.sql de Kevin), no el osmid. '
     'upl_id es la clave de Daniel (UPLnn).';
 
 -- Aristas caminables. tipo = osm_walk (plan B del proyecto: OSMnx).
 CREATE TABLE e3.red_peatonal (
-    arista_id     BIGSERIAL PRIMARY KEY,
-    nodo_origen   BIGINT REFERENCES e3.nodos_peatonales (nodo_id),
-    nodo_destino  BIGINT REFERENCES e3.nodos_peatonales (nodo_id),
+    arista_id     SERIAL PRIMARY KEY,
+    nodo_origen   INTEGER REFERENCES e3.nodos_peatonales (nodo_id),
+    nodo_destino  INTEGER REFERENCES e3.nodos_peatonales (nodo_id),
     longitud_m    DOUBLE PRECISION CHECK (longitud_m >= 0),
     tipo          TEXT NOT NULL DEFAULT 'osm_walk'
                   CHECK (tipo IN ('anden', 'puente', 'calzada', 'osm_walk')),
@@ -66,8 +68,9 @@ CREATE TABLE e3.estaciones_transporte (
     tipo             TEXT NOT NULL CHECK (tipo IN ('TM', 'SITP')),
     id_fuente        TEXT,
     upl_id           TEXT,
-    nodo_id          BIGINT REFERENCES e3.nodos_peatonales (nodo_id),
+    nodo_id          INTEGER REFERENCES e3.nodos_peatonales (nodo_id),
     dist_enganche_m  DOUBLE PRECISION CHECK (dist_enganche_m >= 0),
+    en_red           BOOLEAN NOT NULL DEFAULT FALSE,
     geom             geometry(Point, 9377) NOT NULL
 );
 
@@ -77,10 +80,11 @@ CREATE INDEX idx_e3_est_tipo ON e3.estaciones_transporte (tipo);
 
 COMMENT ON TABLE e3.estaciones_transporte IS
     'Estaciones TM y paraderos SITP recortados a las 33 UPL. '
-    'nodo_id es el nodo peatonal más cercano; dist_enganche_m es esa distancia.';
+    'nodo_id es el nodo peatonal más cercano; dist_enganche_m es esa distancia. '
+    'en_red es verdadero si el enganche no supera 400 m.';
 
--- Una fila por UPL. dist_red es la columna del contrato de datos.
--- Las tres UPL rurales quedan con dist_red e idx_red nulos.
+-- Una fila por UPL. dist_red es la distancia por red a la estación TM más cercana.
+-- Sumapaz queda sin métricas (fuera del grafo). UPL02 y UPL06 sí tienen valor.
 CREATE TABLE e3.acceso_red_upl (
     upl_id              TEXT PRIMARY KEY,
     nombre              TEXT,
@@ -118,8 +122,9 @@ CREATE INDEX idx_e3_acceso_geom ON e3.acceso_red_upl USING GIST (geom);
 
 COMMENT ON TABLE e3.acceso_red_upl IS
     'Accesibilidad peatonal por UPL. dist_red = mediana de la distancia caminando '
-    'al transporte más cercano (min TM/SITP). idx_red = min-max invertido de dist_red '
-    'sobre las UPL urbanas (1 = mejor acceso).';
+    'a la estación TM más cercana. dist_red_sitp es la mediana al paradero SITP. '
+    'idx_red = 0,5 * TM normalizado + 0,5 * SITP normalizado, min-max invertido '
+    '(1 = más cerca).';
 
 -- =====================================================================
 -- Consultas de ejemplo. No se ejecutan al crear el esquema.

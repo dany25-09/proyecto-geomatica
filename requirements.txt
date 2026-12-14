@@ -5,13 +5,10 @@ pandas>=2.0
 numpy>=1.26
 scipy>=1.11
 matplotlib>=3.8
-contextily>=1.5
 shapely>=2.0
 pyogrio>=0.7
 pyproj>=3.6
 requests>=2.31
-
-# Solo para scripts/08_carga_postgis_e3.py, si se define POSTGIS_DSN:
-# sqlalchemy>=2.0
-# psycopg2-binary>=2.9
-# geoalchemy2>=0.14
+sqlalchemy>=2.0
+psycopg2-binary>=2.9
+geoalchemy2>=0.14

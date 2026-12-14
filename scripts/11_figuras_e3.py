@@ -2,10 +2,12 @@
 Proyecto Geomática 2026-II — Eje e3 (Edwin)
 11: figuras del eje de accesibilidad peatonal por red.
 
-  - Fig. 2  Diagrama del flujo metodológico del proyecto completo.
-  - Fig. 7  Mapa coroplético de idx_red por UPL.
-  - Fig. 12 Red peatonal y rutas más cortas: una UPL periférica del sur
-            y una del nororiente.
+  - Fig. 2  Flujo del eje: descarga, grafo, Dijkstra multi-origen,
+            cruce con UPL, PostGIS y figuras.
+  - Fig. 7  Tres paneles (distancia a TM, distancia a SITP, idx_red)
+            recortados al área sin Sumapaz.
+  - Fig. 12 Rutas completas en Usme-Entrenubes y Chapinero.
+            La red de cada ruta se dibuja entera, también fuera de la UPL.
 
 Las tres salen a 300 dpi. Los mapas llevan norte, escala, leyenda, fuente
 y el SRID de cálculo (EPSG:9377). El diagrama no es un mapa: lo dice en
@@ -30,11 +32,12 @@ import networkx as nx
 import osmnx as ox
 import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch
-from shapely import contains_xy
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+from shapely import contains_xy, wkt
 from shapely.geometry import LineString
+from shapely.ops import unary_union
 
-from e3_comun import ACCESO_CSV, CRS, ESTACIONES_GPKG, FIG, GRAFO, cargar_upl
+from e3_comun import ACCESO_CSV, CRS, ESTACIONES_GPKG, FIG, GRAFO, cargar_upl, es_sumapaz
 
 DPI = 300
 FUENTE = (
@@ -78,9 +81,9 @@ def _flecha_norte(ax, bounds):
 
 
 def fig02_flujo() -> None:
-    fig, ax = plt.subplots(figsize=(10.5, 7.6))
+    fig, ax = plt.subplots(figsize=(11.2, 7.2))
     ax.set_xlim(0, 100)
-    ax.set_ylim(0, 78)
+    ax.set_ylim(0, 72)
     ax.set_axis_off()
 
     def caja(x, y, w, h, texto, color):
@@ -89,7 +92,7 @@ def fig02_flujo() -> None:
                 (x, y),
                 w,
                 h,
-                boxstyle="round,pad=0.3,rounding_size=0.8",
+                boxstyle="round,pad=0.35,rounding_size=0.7",
                 facecolor=color,
                 edgecolor="#333333",
                 linewidth=0.8,
@@ -109,37 +112,24 @@ def fig02_flujo() -> None:
             )
         )
 
-    caja(3, 62, 18, 12, "UPL\ny población\nDANE 2024", "#d6e6f5")
-    caja(24, 62, 22, 12, "Estrato\npor manzana\n(DEC-532)", "#d6e6f5")
-    caja(49, 62, 22, 12, "Estaciones TM\ny paraderos\nSITP", "#d6e6f5")
-    caja(74, 62, 22, 12, "Red peatonal\nOSMnx walk", "#d6e6f5")
-    for x in (12, 35, 60, 85):
-        flecha(x, 62, x, 56)
+    caja(4, 52, 28, 14, "1. Descarga\nUPL, estaciones TM,\nparaderos SITP y manzanas", "#d6e6f5")
+    caja(36, 52, 28, 14, "2. Grafo peatonal\nOSMnx walk, recorte al polígono\ncomponente conexa mayor", "#f6e7c1")
+    caja(68, 52, 28, 14, "3. Dijkstra multi-origen\ndistancia a TM y a SITP\nrecta y factor de rodeo", "#f6cfc4")
+    flecha(32, 59, 36, 59)
+    flecha(64, 59, 68, 59)
+    flecha(82, 52, 82, 36)
 
-    caja(18, 44, 64, 12, "Limpieza, reproyección a EPSG:9377\ny carga en PostGIS (esquemas e1–e4)", "#f6e7c1")
-    flecha(38, 44, 28, 38)
-    flecha(62, 44, 72, 38)
-
-    caja(8, 24, 36, 14, "Accesibilidad por buffers\n300, 500 y 800 m\n(cobertura del transporte)", "#c7eae5")
-    caja(56, 24, 36, 14, "Accesibilidad por red peatonal\nDijkstra, peso = metros\n(distancia real caminando)", "#f6cfc4")
-    flecha(26, 24, 42, 18)
-    flecha(74, 24, 58, 18)
-
-    caja(28, 8, 44, 10, "Índice de acceso por UPL\ny cruce con estrato y población", "#d9ead3")
+    caja(68, 22, 28, 14, "4. Cruce con las 33 UPL\nmediana por UPL\nidx_red = 0,5 TM + 0,5 SITP", "#c7eae5")
+    caja(36, 22, 28, 14, "5. PostGIS\nesquema e3: nodos, red,\nestaciones y acceso_red_upl", "#f6e7c1")
+    caja(4, 22, 28, 14, "6. Figuras y CSV\nFig. 2, Fig. 7, Fig. 12\nTabla V por umbral", "#d9ead3")
+    flecha(68, 29, 64, 29)
+    flecha(36, 29, 32, 29)
 
     ax.set_title(
-        "Flujo metodológico: desigualdad en el acceso al transporte público\nBogotá D.C., por Unidad de Planeamiento Local",
-        fontsize=11,
+        "Flujo del eje e3: accesibilidad peatonal por red\nBogotá D.C., TransMilenio y SITP por UPL",
+        fontsize=12,
         pad=8,
     )
-    leyenda = [
-        Patch(facecolor="#d6e6f5", edgecolor="#333333", label="Datos"),
-        Patch(facecolor="#f6e7c1", edgecolor="#333333", label="PostGIS"),
-        Patch(facecolor="#c7eae5", edgecolor="#333333", label="Buffers"),
-        Patch(facecolor="#f6cfc4", edgecolor="#333333", label="Red peatonal"),
-        Patch(facecolor="#d9ead3", edgecolor="#333333", label="Índice y cruce con estrato"),
-    ]
-    ax.legend(handles=leyenda, loc="lower left", fontsize=7, framealpha=0.95, title="Etapas")
     fig.text(
         0.01,
         0.012,
@@ -154,33 +144,23 @@ def fig02_flujo() -> None:
     print(f"  -> {out}", flush=True)
 
 
-def fig07_coropletico(upl: gpd.GeoDataFrame, acceso: pd.DataFrame) -> None:
-    g = upl.drop(columns=["es_rural"], errors="ignore").merge(
-        acceso[["upl_id", "idx_red", "es_rural", "dist_red"]],
-        on="upl_id",
-        how="left",
-    )
-    fig, ax = plt.subplots(figsize=(7.4, 8.6))
-    urbanas = g.loc[g["es_rural"] == 0]
-    rurales = g.loc[g["es_rural"] == 1]
-    rurales.plot(ax=ax, color="#d9d9d9", edgecolor="#555555", linewidth=0.4, zorder=2)
-    urbanas.plot(
+def _panel_upl(ax, g, columna, titulo, etiqueta, cmap, vmin, vmax):
+    g.plot(
         ax=ax,
-        column="idx_red",
-        cmap="RdYlGn",
-        vmin=0,
-        vmax=1,
+        column=columna,
+        cmap=cmap,
+        vmin=vmin,
+        vmax=vmax,
         edgecolor="#333333",
-        linewidth=0.45,
+        linewidth=0.35,
         legend=True,
         legend_kwds={
-            "label": "idx_red  (1 = menor distancia caminando)",
+            "label": etiqueta,
             "shrink": 0.55,
             "orientation": "horizontal",
             "pad": 0.02,
         },
-        zorder=3,
-        missing_kwds={"color": "#f0f0f0", "label": "Sin dato"},
+        missing_kwds={"color": "#d9d9d9", "label": "Sin dato"},
     )
     for _, fila in g.iterrows():
         punto = fila.geometry.representative_point()
@@ -189,45 +169,88 @@ def fig07_coropletico(upl: gpd.GeoDataFrame, acceso: pd.DataFrame) -> None:
             xy=(punto.x, punto.y),
             ha="center",
             va="center",
-            fontsize=5.5,
+            fontsize=5,
             color="#111111",
             zorder=4,
         )
     bounds = tuple(g.total_bounds)
-    _barra_escala(ax, bounds)
+    ax.set_xlim(bounds[0], bounds[2])
+    ax.set_ylim(bounds[1], bounds[3])
+    _barra_escala(ax, bounds, frac=0.28)
     _flecha_norte(ax, bounds)
     ax.set_axis_off()
     ax.set_aspect("equal")
-    ax.set_title(
-        "Acceso peatonal por red al transporte público\nÍndice idx_red por UPL, Bogotá D.C.",
-        fontsize=11,
+    ax.set_title(titulo, fontsize=10)
+
+
+def fig07_coropletico(upl: gpd.GeoDataFrame, acceso: pd.DataFrame) -> None:
+    cols = ["upl_id", "dist_red", "dist_red_sitp", "idx_red"]
+    g = upl.merge(acceso[cols], on="upl_id", how="left")
+    g = g.loc[~g["nombre"].map(es_sumapaz)].copy()
+    if g.empty:
+        raise RuntimeError("No quedó área urbana para la Fig. 7")
+
+    fig, ejes = plt.subplots(1, 3, figsize=(14.2, 7.6))
+    _panel_upl(
+        ejes[0],
+        g,
+        "dist_red",
+        "Distancia por red a TM",
+        "Mediana caminando a TM (m)",
+        "YlOrRd",
+        float(np.nanmin(g["dist_red"])),
+        float(np.nanmax(g["dist_red"])),
     )
-    rural = Patch(facecolor="#d9d9d9", edgecolor="#555555", label="UPL rural (fuera del grafo)")
-    ax.legend(handles=[rural], loc="upper left", fontsize=7, framealpha=0.95)
-    fig.text(0.01, 0.01, FUENTE, fontsize=6, ha="left")
+    _panel_upl(
+        ejes[1],
+        g,
+        "dist_red_sitp",
+        "Distancia por red a SITP",
+        "Mediana caminando a SITP (m)",
+        "YlOrRd",
+        float(np.nanmin(g["dist_red_sitp"])),
+        float(np.nanmax(g["dist_red_sitp"])),
+    )
+    _panel_upl(
+        ejes[2],
+        g,
+        "idx_red",
+        "Índice idx_red",
+        "idx_red  (1 = más cerca)",
+        "RdYlGn",
+        0,
+        1,
+    )
+    fig.suptitle(
+        "Acceso peatonal por red, por UPL\nSin Sumapaz, para no achicar el mapa. EPSG:9377",
+        fontsize=12,
+        y=0.98,
+    )
+    fig.text(0.01, 0.005, FUENTE, fontsize=6, ha="left")
+    fig.subplots_adjust(left=0.02, right=0.98, bottom=0.08, top=0.86, wspace=0.06)
     out = FIG / "fig07_acceso_red_upl.png"
     fig.savefig(out, dpi=DPI, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print(f"  -> {out}", flush=True)
 
 
-def _elegir_upl(upl: gpd.GeoDataFrame, acceso: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
-    g = upl.copy()
-    g["x"] = g.geometry.centroid.x
-    g["y"] = g.geometry.centroid.y
-    m = g.merge(acceso, on="upl_id", suffixes=("", "_csv"))
-    urb = m.loc[(m["es_rural"] == 0) & m["dist_red"].notna()].copy()
-    sur_corte = urb["y"].quantile(0.35)
-    sur = urb.loc[urb["y"] <= sur_corte].sort_values("dist_red", ascending=False).iloc[0]
-    ne = urb.loc[(urb["x"] >= urb["x"].median()) & (urb["y"] >= urb["y"].median())]
-    if ne.empty:
-        ne = urb
-    ne = ne.loc[ne["upl_id"] != sur["upl_id"]]
-    nor = ne.sort_values("dist_red", ascending=True).iloc[0]
-    return sur, nor
+def _fila(acceso: pd.DataFrame, fragmento: str) -> pd.Series:
+    def limpio(texto: str) -> str:
+        import unicodedata
+
+        base = unicodedata.normalize("NFKD", str(texto))
+        return "".join(c for c in base if not unicodedata.combining(c)).lower()
+
+    hit = acceso.loc[acceso["nombre"].map(lambda s: fragmento in limpio(s))]
+    if hit.empty:
+        raise RuntimeError(f"No está la UPL {fragmento} en el CSV de acceso")
+    return hit.iloc[0]
 
 
 def _muestra_origenes(nodos: pd.DataFrame, k: int = 5) -> list[int]:
+    if len(nodos) == 0:
+        return []
+    k = min(k, len(nodos))
     xy = nodos[["x", "y"]].to_numpy()
     centro = xy.mean(axis=0)
     elegidos = [int(np.argmin(np.hypot(xy[:, 0] - centro[0], xy[:, 1] - centro[1])))]
@@ -261,39 +284,63 @@ def _grafo_en(G, poligono) -> nx.Graph:
                 continue
             geom = data.get("geometry")
             if isinstance(geom, str):
-                from shapely import wkt
-
                 geom = wkt.loads(geom)
             if not isinstance(geom, LineString):
-                geom = LineString([(H.nodes[u]["x"], H.nodes[u]["y"]), (H.nodes[v]["x"], H.nodes[v]["y"])])
+                geom = LineString(
+                    [(G.nodes[u]["x"], G.nodes[u]["y"]), (G.nodes[v]["x"], G.nodes[v]["y"])]
+                )
             H.add_edge(u, v, length=largo, geometry=geom)
     return H
 
 
-def _rutas(H: nx.Graph, origenes: list[int], fuentes: list[int]) -> list:
+def _geom_arista(H, a, b) -> LineString:
+    data = H[a][b]
+    geom = data.get("geometry") if isinstance(data, dict) else data.get("geometry")
+    if isinstance(geom, str):
+        geom = wkt.loads(geom)
+    if isinstance(geom, LineString) and len(geom.coords) >= 2:
+        return geom
+    return LineString([(H.nodes[a]["x"], H.nodes[a]["y"]), (H.nodes[b]["x"], H.nodes[b]["y"])])
+
+
+def _rutas(H: nx.Graph, origenes: list[int], fuentes: list[int]) -> tuple[list, list]:
+    """Rutas completas y las aristas que las forman, sin recortarlas a la UPL."""
     if not fuentes or not origenes:
-        return []
+        return [], []
     presentes = [n for n in fuentes if n in H]
     if not presentes:
-        return []
+        return [], []
     _dist, caminos = nx.multi_source_dijkstra(H, presentes, weight="length")
     lineas = []
+    aristas = []
     for origen in origenes:
         camino = caminos.get(origen)
         if not camino or len(camino) < 2:
             continue
-        tramos = []
+        coords = []
         for a, b in zip(camino[:-1], camino[1:]):
-            geom = H[a][b].get("geometry")
-            if geom is None:
-                continue
-            coords = list(geom.coords)
-            if tramos and coords[0] != tramos[-1]:
-                coords = list(reversed(coords))
-            tramos.extend(coords if not tramos else coords[1:])
-        if len(tramos) >= 2:
-            lineas.append(LineString(tramos))
-    return lineas
+            aristas.append((a, b))
+            seg = list(_geom_arista(H, a, b).coords)
+            if coords and seg[0] != coords[-1]:
+                if seg[-1] == coords[-1]:
+                    seg = list(reversed(seg))
+            coords.extend(seg if not coords else seg[1:])
+        if len(coords) >= 2:
+            lineas.append(LineString(coords))
+    return lineas, aristas
+
+
+def _con_rutas(dentro: nx.Graph, H: nx.Graph, aristas: list) -> nx.Graph:
+    """La red de adentro de la UPL más cada arista de las rutas, aunque salga."""
+    visible = dentro.copy()
+    for a, b in aristas:
+        if a not in visible:
+            visible.add_node(a, **H.nodes[a])
+        if b not in visible:
+            visible.add_node(b, **H.nodes[b])
+        if not visible.has_edge(a, b):
+            visible.add_edge(a, b, geometry=_geom_arista(H, a, b), length=float(H[a][b]["length"]))
+    return visible
 
 
 def _panel(ax, H, upl_geom, titulo, rutas_tm, rutas_sitp, estaciones, origenes):
@@ -321,7 +368,7 @@ def _panel(ax, H, upl_geom, titulo, rutas_tm, rutas_sitp, estaciones, origenes):
     piezas = [upl_geom, *rutas_tm, *rutas_sitp]
     marco = gpd.GeoSeries(piezas, crs=CRS)
     xmin, ymin, xmax, ymax = marco.total_bounds
-    pad = 0.06 * max(xmax - xmin, ymax - ymin)
+    pad = 0.06 * max(xmax - xmin, ymax - ymin, 1)
     ax.set_xlim(xmin - pad, xmax + pad)
     ax.set_ylim(ymin - pad, ymax + pad)
     bounds = (xmin - pad, ymin - pad, xmax + pad, ymax + pad)
@@ -332,11 +379,19 @@ def _panel(ax, H, upl_geom, titulo, rutas_tm, rutas_sitp, estaciones, origenes):
     ax.set_title(titulo, fontsize=9)
 
 
+def _si_en_red(serie: pd.Series) -> pd.Series:
+    return serie.map(lambda v: str(v).strip().lower() in {"true", "1", "1.0"})
+
+
 def fig12_rutas(upl: gpd.GeoDataFrame, acceso: pd.DataFrame) -> None:
     if not GRAFO.exists():
         raise FileNotFoundError(f"No está {GRAFO}. Corre scripts/06_red_peatonal_e3.py")
-    sur, nor = _elegir_upl(upl, acceso)
-    print(f"  Fig. 12: sur {sur['upl_id']} {sur['nombre']} / nororiente {nor['upl_id']} {nor['nombre']}", flush=True)
+    sur = _fila(acceso, "usme")
+    chapinero = _fila(acceso, "chapinero")
+    print(
+        f"  Fig. 12: {sur['upl_id']} {sur['nombre']} / {chapinero['upl_id']} {chapinero['nombre']}",
+        flush=True,
+    )
 
     print("  Cargando el grafo para las rutas...", flush=True)
     G = ox.load_graphml(GRAFO)
@@ -345,40 +400,51 @@ def fig12_rutas(upl: gpd.GeoDataFrame, acceso: pd.DataFrame) -> None:
         estaciones = estaciones.to_crs(epsg=CRS)
 
     fig, ejes = plt.subplots(1, 2, figsize=(12.2, 7.2))
-    for ax, fila, lado in ((ejes[0], sur, "sur, periférica"), (ejes[1], nor, "nororiente")):
+    for ax, fila in ((ejes[0], sur), (ejes[1], chapinero)):
         geom = upl.loc[upl["upl_id"] == fila["upl_id"], "geometry"].iloc[0]
-        radio = float(np.clip(float(fila["dist_red_tm"]) * 3 if pd.notna(fila["dist_red_tm"]) else 8000, 8000, 14000))
+        alcance = float(fila["dist_red_tm"]) if pd.notna(fila["dist_red_tm"]) else 4000.0
+        radio = float(np.clip(alcance * 2.0, 4000, 18000))
         H = _grafo_en(G, geom.buffer(radio))
         dentro = _grafo_en(G, geom)
         origenes = _muestra_origenes(
             pd.DataFrame(
-                {"nodo_id": list(dentro.nodes), "x": [dentro.nodes[n]["x"] for n in dentro.nodes], "y": [dentro.nodes[n]["y"] for n in dentro.nodes]}
+                {
+                    "nodo_id": list(dentro.nodes),
+                    "x": [dentro.nodes[n]["x"] for n in dentro.nodes],
+                    "y": [dentro.nodes[n]["y"] for n in dentro.nodes],
+                }
             )
-        ) if dentro.number_of_nodes() else []
+        )
         cerca = estaciones.loc[estaciones.geometry.intersects(geom.buffer(radio))].copy()
-        def _si_en_red(serie: pd.Series) -> pd.Series:
-            return serie.map(lambda v: str(v).strip().lower() in {"true", "1", "1.0"})
-
         en_red = _si_en_red(cerca["en_red"]) if "en_red" in cerca.columns else pd.Series(True, index=cerca.index)
         fuentes_tm = cerca.loc[(cerca["tipo"] == "TM") & en_red, "nodo_id"].dropna().astype(int).tolist()
         fuentes_sitp = cerca.loc[(cerca["tipo"] == "SITP") & en_red, "nodo_id"].dropna().astype(int).tolist()
-        rutas_tm = _rutas(H, origenes, fuentes_tm)
-        rutas_sitp = _rutas(H, origenes, fuentes_sitp)
-        visibles = estaciones.loc[estaciones.geometry.intersects(geom.buffer(600))]
+        rutas_tm, aristas_tm = _rutas(H, origenes, fuentes_tm)
+        rutas_sitp, aristas_sitp = _rutas(H, origenes, fuentes_sitp)
+        visible = _con_rutas(dentro, H, aristas_tm + aristas_sitp)
+        piezas = [geom, *rutas_tm, *rutas_sitp]
+        zona = unary_union(piezas).buffer(200)
+        sitp_cerca = estaciones.loc[
+            (estaciones["tipo"] == "SITP") & estaciones.geometry.intersects(geom.buffer(500))
+        ]
+        tm_cerca = estaciones.loc[(estaciones["tipo"] == "TM") & estaciones.geometry.intersects(zona)]
+        visibles = pd.concat([tm_cerca, sitp_cerca], ignore_index=True)
+        if not visibles.empty:
+            visibles = gpd.GeoDataFrame(visibles, geometry="geometry", crs=estaciones.crs)
         titulo = (
-            f"{fila['upl_id']} {fila['nombre']} ({lado})\n"
+            f"{fila['upl_id']} {fila['nombre']}\n"
             f"mediana caminando a TM {fila['dist_red_tm']:.0f} m · "
             f"a SITP {fila['dist_red_sitp']:.0f} m"
         )
-        _panel(ax, dentro, geom, titulo, rutas_tm, rutas_sitp, visibles, origenes)
+        _panel(ax, visible, geom, titulo, rutas_tm, rutas_sitp, visibles, origenes)
 
     fig.suptitle(
-        "Accesibilidad peatonal: red caminable y rutas a la estación más cercana",
+        "Rutas peatonales completas a la estación más cercana\nUsme-Entrenubes y Chapinero",
         fontsize=12,
         y=0.96,
     )
     leyenda = [
-        Line2D([0], [0], color="#bdbdbd", lw=1.5, label="Red peatonal"),
+        Line2D([0], [0], color="#bdbdbd", lw=1.5, label="Red peatonal de la ruta"),
         Line2D([0], [0], color="#e31a1c", lw=1.6, label="Ruta más corta a TM"),
         Line2D([0], [0], color="#6a3d9a", lw=1.4, label="Ruta más corta a SITP"),
         Line2D([0], [0], marker="s", color="none", markerfacecolor="#e31a1c", markersize=6, label="Estación TM"),
@@ -394,7 +460,7 @@ def fig12_rutas(upl: gpd.GeoDataFrame, acceso: pd.DataFrame) -> None:
         frameon=False,
     )
     fig.text(0.01, 0.012, FUENTE, fontsize=6, ha="left", va="bottom")
-    fig.subplots_adjust(left=0.02, right=0.98, bottom=0.14, top=0.88, wspace=0.08)
+    fig.subplots_adjust(left=0.02, right=0.98, bottom=0.14, top=0.86, wspace=0.08)
     out = FIG / "fig12_rutas_peatonales.png"
     fig.savefig(out, dpi=DPI, bbox_inches="tight", facecolor="white")
     plt.close(fig)
