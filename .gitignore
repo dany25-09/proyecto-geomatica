@@ -8,3 +8,5 @@ __pycache__/
 *.pyc
 datos_crudos/e3/
 datos_procesados/e3_grafo.graphml
+.env
+.venv/
