@@ -1,0 +1,54 @@
+{
+  "crs": "EPSG:9377",
+  "n_upl": 33,
+  "n_upl_urbanas": 30,
+  "upl_rurales": [
+    {
+      "upl_id": "UPL01",
+      "nombre": "Sumapáz"
+    },
+    {
+      "upl_id": "UPL02",
+      "nombre": "Cuenca del Tunjuelo"
+    },
+    {
+      "upl_id": "UPL06",
+      "nombre": "Cerros Orientales"
+    }
+  ],
+  "n_nodos_urbanos": 153639,
+  "n_aristas": 259209,
+  "n_estaciones_tm": 148,
+  "n_paraderos_sitp": 7598,
+  "n_tm_en_red": 148,
+  "n_sitp_en_red": 7598,
+  "umbral_enganche_m": 400.0,
+  "umbral_rodeo_m": 100.0,
+  "mediana_nodos_dist_red_m": 159.1,
+  "mediana_nodos_dist_tm_m": 1528.2,
+  "mediana_nodos_dist_sitp_m": 160.7,
+  "mediana_nodos_recta_tm_m": 998.3,
+  "mediana_nodos_recta_sitp_m": 101.6,
+  "mediana_nodos_factor_rodeo": 1.407,
+  "pct_nodos_red_tm_500": 10.7,
+  "pct_nodos_red_sitp_500": 92.4,
+  "pct_nodos_recta_tm_500": 25.9,
+  "pct_nodos_recta_sitp_500": 97.8,
+  "pct_nodos_con_ruta": 98.4,
+  "mediana_upl_dist_red_m": 155.6,
+  "mediana_upl_dist_tm_m": 1604.4,
+  "mediana_upl_dist_sitp_m": 156.9,
+  "mediana_upl_factor_rodeo": 1.396,
+  "mejor_upl": {
+    "upl_id": "UPL21",
+    "nombre": "San Cristóbal",
+    "dist_red_m": 128.3,
+    "idx_red": 1.0
+  },
+  "peor_upl": {
+    "upl_id": "UPL07",
+    "nombre": "Torca",
+    "dist_red_m": 838.5,
+    "idx_red": 0.0
+  }
+}
