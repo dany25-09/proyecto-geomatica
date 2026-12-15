@@ -2,6 +2,8 @@
 
 [Restaurar la base consolidada y abrir el mapa en QGIS](docs/entrega_postgis.md) · Red regenerada el 15 de diciembre de 2026.
 
+[Reproducir el índice de la V9 y comparar cinco ponderaciones](docs/sensibilidad_pesos.md) con los CSV del repositorio.
+
 ## Eje e3 — accesibilidad peatonal por red (Edwin)
 
 Distancia real caminando, sobre la red de calles, desde cada UPL hasta la estación de TransMilenio más cercana y, por separado, hasta el paradero SITP más cercano. El grafo es la red walk de OpenStreetMap (`ox.graph_from_polygon`, `network_type="walk"`), en EPSG:9377, reducido a la componente conexa más grande. La clave de unión es `upl_id` (`UPL01` … `UPL33`), la misma del CSV de Daniel.

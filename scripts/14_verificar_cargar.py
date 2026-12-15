@@ -119,14 +119,14 @@ def resumen_red():
     con = red.loc[red.idx_red.notna()]
     validar(set(red.index)-set(con.index) == {"UPL01","UPL02","UPL06"},
             "Revisar exclusiones de E3")
-    validar(con.n_nodos.sum() == 153639 and con.n_manzanas_res.sum() == 38637,
+    validar(con.n_nodos.sum() == 150302 and con.n_manzanas_res.sum() == 38636,
             "Revisar totales de E3")
-    for col, referencia in [("pct_red_tm_500", 10.7), ("pct_red_sitp_500", 92.4),
+    for col, referencia in [("pct_red_tm_500", 11.5), ("pct_red_sitp_500", 94.1),
                             ("pct_recta_tm_500", 25.9), ("pct_recta_sitp_500", 97.8)]:
         validar(con[col].between(0,100).all(), f"Revisar {col}")
         pct = (con[col] * con.n_nodos).sum() / con.n_nodos.sum()
         validar(abs(pct - referencia) <= 0.1, f"Revisar {col}")
-    print("E3 (CSV): 153639 nodos y 38637 manzanas residenciales. Sin validar topología.",
+    print("E3 (CSV): 150302 nodos y 38636 manzanas residenciales conectadas. Sin validar topología.",
           flush=True)
 
 
@@ -177,10 +177,14 @@ END IF; END $$;
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     grupo = p.add_mutually_exclusive_group()
+    grupo.add_argument("--solo-csv", action="store_true", help="Validar E3 sin acceder a PostGIS")
     grupo.add_argument("--probar", action="store_true")
     grupo.add_argument("--cargar", action="store_true")
     p.add_argument("--eje", choices=["e1","e2","ambos"], default="ambos")
     args = p.parse_args()
+    if args.solo_csv:
+        resumen_red()
+        raise SystemExit(0)
     conteos()
     if args.probar or args.cargar:
         resumen_red()

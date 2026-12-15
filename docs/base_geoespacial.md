@@ -29,7 +29,7 @@ Las capas espaciales se procesaron en EPSG:9377 (metros). El XLSX carece de geom
 | e3.ciclorruta | cr_id | — | MultiLineString | Tramo opcional |
 | e4.acceso_upl | upl_id | upl_id | MultiPolygon | Indicadores por UPL |
 
-Las claves upl_id referencian comun.upl. Los campos nodo_origen y nodo_destino referencian e3.nodos_peatonales. El vínculo de estaciones mediante nodo_id es lógico. Ocho tablas tienen geometría en SRID 9377 e índice GiST. La tabla e4.acceso_upl se reservó para la integración final.
+Las claves upl_id referencian comun.upl. Los campos nodo_origen y nodo_destino referencian e3.nodos_peatonales. El vínculo de estaciones mediante nodo_id es lógico. Ocho tablas tienen geometría en SRID 9377 e índice GiST. La tabla e4.acceso_upl almacena los indicadores integrados.
 
 ### Fuentes y trazabilidad
 
@@ -47,7 +47,7 @@ La Unidad de Planeamiento Local (UPL) se adoptó como unidad de análisis para r
 
 El modelo entidad-relación de la Fig. 4 distribuye nueve tablas en cinco esquemas (Tabla II). El esquema comun contiene los límites territoriales. El esquema e1 separa las manzanas de la proyección de población para evitar que el total de habitantes se repita en cada manzana. En e1.poblacion, upl_id funciona como clave primaria y foránea, lo que permite almacenar una sola proyección por UPL para el corte de 2024.
 
-El esquema e2 distingue los puntos de acceso al transporte de los polígonos de las zonas del SITP. En e3, cada tramo peatonal dispone de dos claves foráneas que identifican sus nodos de origen y destino. La asociación entre estaciones y nodos se representa mediante el campo nodo_id de e2.estaciones_transporte, sin una restricción de integridad referencial. La tabla e4.acceso_upl se reservó para los indicadores integrados.
+El esquema e2 distingue los puntos de acceso al transporte de los polígonos de las zonas del SITP. En e3, cada tramo peatonal dispone de dos claves foráneas que identifican sus nodos de origen y destino. La asociación entre estaciones y nodos se representa mediante el campo nodo_id de e2.estaciones_transporte, sin una restricción de integridad referencial. La tabla e4.acceso_upl contiene los indicadores integrados.
 
 Las ocho tablas espaciales se definieron con índices GiST y geometrías Point, MultiLineString o MultiPolygon en EPSG:9377. Para verificar la capa territorial se comprobó la validez de cada geometría con ST_IsValid y se descartó la presencia de geometrías vacías mediante ST_IsEmpty. La superficie conjunta se calculó con ST_Area sobre la unión de los polígonos obtenida con ST_Union, evitando contabilizar dos veces las áreas superpuestas.
 
@@ -65,4 +65,4 @@ Desde la raíz del proyecto, ejecutar `python scripts/01_base_upl.py`. Esta comp
 
 Para probar en una base local de desarrollo con PostGIS instalado, ejecutar `psql -v ON_ERROR_STOP=1 -d geomatica -f sql/schema.sql`. Instalar requirements.txt y configurar POSTGIS_DSN con la URL SQLAlchemy de la misma base. Ejecutar `python scripts/01_base_upl.py --cargar`. La transacción actualiza nombre, localidad de mayor solape, sector, vocación, geometría y área en hectáreas. Ejecutar después `psql -v ON_ERROR_STOP=1 -d geomatica -f sql/consultas_kevin.sql`. Las dos consultas de transporte requieren que el equipo haya cargado estaciones de tipo TM en e2.estaciones_transporte.
 
-El modelo representa el diseño de schema.sql. No acredita que las nueve tablas estén pobladas. La integración final de e4 y la revisión de las distancias quedan pendientes.
+El modelo de nueve tablas corresponde a schema.sql. El respaldo de entrega incluye además e3.estaciones_transporte y e3.acceso_red_upl. En e4.acceso_upl hay 33 UPL, de las cuales 30 tienen índice y tres son rurales sin estimación. Véanse la [restauración](entrega_postgis.md) y la [validación de los pesos](sensibilidad_pesos.md).
