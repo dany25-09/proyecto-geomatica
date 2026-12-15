@@ -29,7 +29,6 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")  # backend no interactivo: genera PNG a archivo sin ventana/Tk
 
-import geopandas as gpd
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -46,7 +45,7 @@ SOCIO_CSV = CSV / "e1_socioeconomico.csv"
 ESTRATO_CSV = CSV / "e1_estadistica_estrato.csv"
 ACCESO_CSV = CSV / "acceso_upl.csv"  # lo produce el cierre integrador (otros ejes)
 
-DPI = 300
+DPI = 360
 
 # Paleta por estrato (1-6); 0 = sin estrato, NaN = sin dato (rural)
 COLOR_ESTRATO = {
@@ -62,6 +61,7 @@ COLOR_SINDATO = "#f0f0f0"  # casi blanco: sin dato (rural)
 
 
 def cargar():
+    import geopandas as gpd
     upl = gpd.read_file(UPL_GPKG, layer="upl")
     socio = pd.read_csv(SOCIO_CSV, dtype={"upl_id": str})
     upl = upl.merge(socio, on="upl_id", how="left", suffixes=("", "_csv"))
@@ -110,7 +110,7 @@ def _flecha_norte(ax, gdf):
                 arrowprops=dict(arrowstyle="-|>", color="#111111", lw=1.5))
 
 
-def fig01_localizacion(upl: gpd.GeoDataFrame):
+def fig01_localizacion(upl):
     g = upl.copy()  # EPSG:9377 (métrico) — bueno para escala y forma
     g["_color"] = g["estrato_moda"].apply(color_de)
 
@@ -202,14 +202,15 @@ def _cargar_acceso(socio: pd.DataFrame):
     if not ACCESO_CSV.exists():
         return None, None
     acc = pd.read_csv(ACCESO_CSV, dtype={"upl_id": str})
-    col_acc = next((c for c in ("idx_acceso", "cob_transporte", "idx_red")
-                    if c in acc.columns), None)
-    if col_acc is None:
-        return None, None
+    col_acc = "idx_acceso"
+    if col_acc not in acc:
+        raise ValueError("Falta idx_acceso. Ejecutar primero 11_integracion_acceso.py")
     cols = ["upl_id", col_acc]
     df = (socio[["upl_id", "nombre", "estrato_moda"]]
-          .merge(acc[cols], on="upl_id", how="inner")
+          .merge(acc[cols], on="upl_id", how="inner", validate="one_to_one")
           .dropna(subset=["estrato_moda", col_acc]))
+    # El código 0 indica ausencia de estrato. No es una categoría ordinal.
+    df = df.loc[df["estrato_moda"].isin(range(1, 7))].copy()
     df["estrato_moda"] = df["estrato_moda"].astype(int)
     return df, col_acc
 
@@ -234,9 +235,9 @@ def fig09_acceso_estrato(socio: pd.DataFrame):
                     color=[COLOR_ESTRATO.get(int(e), COLOR_SINDATO) for e in stats["estrato_moda"]],
                     edgecolor="#333333", linewidth=0.6, error_kw=dict(lw=0.8, ecolor="#555555"))
 
-    for b, m, n in zip(barras, stats["mean"], stats["count"]):
+    for b, m, n, sd in zip(barras, stats["mean"], stats["count"], stats["std"]):
         ax.annotate(f"{m:.2f}\n(n={int(n)})",
-                    xy=(b.get_x() + b.get_width() / 2, b.get_height()),
+                    xy=(b.get_x() + b.get_width() / 2, m + sd),
                     xytext=(0, 4), textcoords="offset points",
                     ha="center", va="bottom", fontsize=7)
 
@@ -302,6 +303,7 @@ def fig10_dispersion_acceso_estrato(socio: pd.DataFrame):
     ax.set_xlabel("Estrato socioeconómico (moda por UPL)", fontsize=9)
     ax.set_ylabel("Índice de acceso al transporte público (0–1)", fontsize=9)
     ax.set_title("Relación entre acceso al transporte público y estrato por UPL", fontsize=10)
+    ax.set_ylim(0, 1)
     ax.set_xticks(sorted(set(int(v) for v in x)))
     ax.grid(linestyle=":", alpha=0.5)
     for s in ("top", "right"):
@@ -326,4 +328,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:] == ["--solo-acceso"]:
+        socio = pd.read_csv(SOCIO_CSV)
+        fig09_acceso_estrato(socio)
+        fig10_dispersion_acceso_estrato(socio)
+    else:
+        main()

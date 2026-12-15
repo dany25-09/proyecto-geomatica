@@ -55,3 +55,19 @@ python scripts/12_carga_e4.py --cargar
 La primera orden solo valida. La carga necesita las 33 geometrías ya cargadas con `scripts/01_base_upl.py --cargar` en `comun.upl`. Usa psql dentro del contenedor. Se actualiza por `upl_id`, se conserva `m_cicloruta` y se copia la geometría en EPSG:9377. En `e4.acceso_upl`, `dist_peatonal_m` corresponde a `dist_red`. Se esperan 33 filas, 30 índices y tres índices nulos. En QGIS, actualizar la conexión local y añadir la capa del esquema e4.
 
 El script 12 comprueba los agregados publicados. La regeneración de las distancias por nodo requiere el grafo y las fuentes de los scripts 05 a 07. Una descarga nueva de OpenStreetMap puede cambiar los resultados.
+
+## Contrastes por estrato y revisión del artículo
+
+Para reproducir las figuras 9 y 10 y los coeficientes con los CSV publicados, ejecutar desde la raíz con el entorno del proyecto activo.
+
+```bash
+python scripts/12_carga_e4.py
+python scripts/13_contrastes.py
+python scripts/10_figuras_e1.py --solo-acceso
+```
+
+El mapa y E4 conservan 33 UPL y 30 índices. Torca queda en el mapa. Su código 0 representa ausencia de estrato, por lo que se excluye del contraste ordinal principal. Hay 29 pares para el índice y 31 para la cobertura. Los resultados con código 0 se muestran como análisis de sensibilidad.
+
+Para regenerar E1, ejecutar 02, 02b, 03 y 04 en ese orden. Regenerar el CSV integrado con 11_integracion_acceso.py después de producir E1, E2 y E3. Ejecutar 01_base_upl.py --cargar antes de las cargas dependientes de comun.upl. El script 08 de E3 es opcional y requiere el grafo. Ahora cancela la operación si los destinos contienen registros y conserva las tablas existentes. No migra esquemas anteriores. Para probarlo usar una base de desarrollo independiente.
+
+Las consultas sobre e2.estaciones_transporte requieren poblar esa tabla. La carga de E4 no la llena y la de E3 usa su propia tabla de estaciones.

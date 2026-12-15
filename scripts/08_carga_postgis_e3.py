@@ -6,7 +6,7 @@ Requiere sql/e3_esquema.sql ya ejecutado, o lo ejecuta él mismo si hay conexió
 
 No abre una base si no se define POSTGIS_DSN. Ejemplo:
 
-  set POSTGIS_DSN=postgresql+psycopg2://usuario:clave@localhost:5432/geomatica
+  set POSTGIS_DSN=postgresql+psycopg2://usuario:clave@127.0.0.1:15432/geomatica
   python scripts/08_carga_postgis_e3.py
 
 Hacen falta sqlalchemy, psycopg2-binary y geoalchemy2.
@@ -254,7 +254,7 @@ def main() -> None:
             "No hay POSTGIS_DSN. El esquema queda en sql/e3_esquema.sql "
             "y no se abrió ninguna base.\n"
             "Para cargar:\n"
-            "  set POSTGIS_DSN=postgresql+psycopg2://usuario:clave@localhost:5432/geomatica\n"
+            "  set POSTGIS_DSN=postgresql+psycopg2://usuario:clave@127.0.0.1:15432/geomatica\n"
             "  python scripts/08_carga_postgis_e3.py",
             flush=True,
         )
@@ -274,6 +274,10 @@ def main() -> None:
     sql = sql.split("/*", 1)[0]
     with engine.begin() as con:
         con.execute(text(sql))
+        for tabla in ("nodos_peatonales", "red_peatonal", "estaciones_transporte", "acceso_red_upl"):
+            con.execute(text(f"LOCK TABLE e3.{tabla} IN SHARE ROW EXCLUSIVE MODE"))
+            if con.execute(text(f"SELECT EXISTS (SELECT 1 FROM e3.{tabla})")).scalar_one():
+                raise RuntimeError(f"e3.{tabla} contiene datos. Carga cancelada sin reemplazarlos.")
         nodos.to_postgis("nodos_peatonales", con, schema="e3", if_exists="append", index=False)
         red.to_postgis("red_peatonal", con, schema="e3", if_exists="append", index=False)
         estaciones.to_postgis(

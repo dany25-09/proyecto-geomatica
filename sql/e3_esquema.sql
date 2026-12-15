@@ -11,9 +11,9 @@
 -- El osmid de OpenStreetMap no cabe en INTEGER: al cargar, 08 asigna un
 -- id entero correlativo (1..n) y aristas y estaciones apuntan a ese id.
 --
--- Cómo cargarlo:
+-- Requiere el esquema común inicializado con schema.sql y las 33 UPL.
 --   psql -d geomatica -f sql/e3_esquema.sql
---   POSTGIS_DSN=postgresql+psycopg2://usuario:clave@localhost:5432/geomatica \
+--   POSTGIS_DSN=postgresql+psycopg2://usuario:clave@127.0.0.1:15432/geomatica \
 --     python scripts/08_carga_postgis_e3.py
 --
 -- El grafo y la caché de OSM no van en git. Se regeneran con
@@ -23,20 +23,17 @@
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE SCHEMA IF NOT EXISTS e3;
 
-DROP TABLE IF EXISTS e3.acceso_red_upl CASCADE;
-DROP TABLE IF EXISTS e3.estaciones_transporte CASCADE;
-DROP TABLE IF EXISTS e3.red_peatonal CASCADE;
-DROP TABLE IF EXISTS e3.nodos_peatonales CASCADE;
-
+-- La carga preserva las tablas y sus dependencias. El script 08
+-- comprueba que los destinos estén vacíos antes de insertar.
 -- Vértices del grafo peatonal (intersecciones de la red walk).
-CREATE TABLE e3.nodos_peatonales (
+CREATE TABLE IF NOT EXISTS e3.nodos_peatonales (
     nodo_id    INTEGER PRIMARY KEY,
-    upl_id     TEXT,
+    upl_id     TEXT REFERENCES comun.upl(upl_id),
     geom       geometry(Point, 9377) NOT NULL
 );
 
-CREATE INDEX idx_e3_nodos_geom ON e3.nodos_peatonales USING GIST (geom);
-CREATE INDEX idx_e3_nodos_upl  ON e3.nodos_peatonales (upl_id);
+CREATE INDEX IF NOT EXISTS idx_e3_nodos_geom ON e3.nodos_peatonales USING GIST (geom);
+CREATE INDEX IF NOT EXISTS idx_e3_nodos_upl  ON e3.nodos_peatonales (upl_id);
 
 COMMENT ON TABLE e3.nodos_peatonales IS
     'Nodos de la red peatonal OSMnx (network_type=walk), EPSG:9377. '
@@ -44,7 +41,7 @@ COMMENT ON TABLE e3.nodos_peatonales IS
     'upl_id es la clave de Daniel (UPLnn).';
 
 -- Aristas caminables. tipo = osm_walk (plan B del proyecto: OSMnx).
-CREATE TABLE e3.red_peatonal (
+CREATE TABLE IF NOT EXISTS e3.red_peatonal (
     arista_id     SERIAL PRIMARY KEY,
     nodo_origen   INTEGER REFERENCES e3.nodos_peatonales (nodo_id),
     nodo_destino  INTEGER REFERENCES e3.nodos_peatonales (nodo_id),
@@ -54,29 +51,29 @@ CREATE TABLE e3.red_peatonal (
     geom          geometry(MultiLineString, 9377) NOT NULL
 );
 
-CREATE INDEX idx_e3_red_geom    ON e3.red_peatonal USING GIST (geom);
-CREATE INDEX idx_e3_red_origen  ON e3.red_peatonal (nodo_origen);
-CREATE INDEX idx_e3_red_destino ON e3.red_peatonal (nodo_destino);
+CREATE INDEX IF NOT EXISTS idx_e3_red_geom    ON e3.red_peatonal USING GIST (geom);
+CREATE INDEX IF NOT EXISTS idx_e3_red_origen  ON e3.red_peatonal (nodo_origen);
+CREATE INDEX IF NOT EXISTS idx_e3_red_destino ON e3.red_peatonal (nodo_destino);
 
 COMMENT ON TABLE e3.red_peatonal IS
     'Aristas del grafo peatonal. Peso de ruteo = longitud_m. Fuente: OSMnx walk.';
 
 -- Estaciones troncales TM y paraderos zonales SITP, ya enganchados al grafo.
-CREATE TABLE e3.estaciones_transporte (
+CREATE TABLE IF NOT EXISTS e3.estaciones_transporte (
     est_id           SERIAL PRIMARY KEY,
     nombre           TEXT,
     tipo             TEXT NOT NULL CHECK (tipo IN ('TM', 'SITP')),
     id_fuente        TEXT,
-    upl_id           TEXT,
+    upl_id           TEXT REFERENCES comun.upl(upl_id),
     nodo_id          INTEGER REFERENCES e3.nodos_peatonales (nodo_id),
     dist_enganche_m  DOUBLE PRECISION CHECK (dist_enganche_m >= 0),
     en_red           BOOLEAN NOT NULL DEFAULT FALSE,
     geom             geometry(Point, 9377) NOT NULL
 );
 
-CREATE INDEX idx_e3_est_geom ON e3.estaciones_transporte USING GIST (geom);
-CREATE INDEX idx_e3_est_upl  ON e3.estaciones_transporte (upl_id);
-CREATE INDEX idx_e3_est_tipo ON e3.estaciones_transporte (tipo);
+CREATE INDEX IF NOT EXISTS idx_e3_est_geom ON e3.estaciones_transporte USING GIST (geom);
+CREATE INDEX IF NOT EXISTS idx_e3_est_upl  ON e3.estaciones_transporte (upl_id);
+CREATE INDEX IF NOT EXISTS idx_e3_est_tipo ON e3.estaciones_transporte (tipo);
 
 COMMENT ON TABLE e3.estaciones_transporte IS
     'Estaciones TM y paraderos SITP recortados a las 33 UPL. '
@@ -85,8 +82,8 @@ COMMENT ON TABLE e3.estaciones_transporte IS
 
 -- Una fila por UPL. dist_red es la mediana de los mínimos por nodo entre TM y SITP.
 -- UPL01, UPL02 y UPL06 quedan sin métricas de red.
-CREATE TABLE e3.acceso_red_upl (
-    upl_id              TEXT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS e3.acceso_red_upl (
+    upl_id              TEXT PRIMARY KEY REFERENCES comun.upl(upl_id),
     nombre              TEXT,
     es_rural            BOOLEAN NOT NULL,
     dist_red            DOUBLE PRECISION,
@@ -118,7 +115,7 @@ CREATE TABLE e3.acceso_red_upl (
     geom                geometry(MultiPolygon, 9377)
 );
 
-CREATE INDEX idx_e3_acceso_geom ON e3.acceso_red_upl USING GIST (geom);
+CREATE INDEX IF NOT EXISTS idx_e3_acceso_geom ON e3.acceso_red_upl USING GIST (geom);
 
 COMMENT ON TABLE e3.acceso_red_upl IS
     'Accesibilidad peatonal por UPL. dist_red = mediana de la distancia caminando '

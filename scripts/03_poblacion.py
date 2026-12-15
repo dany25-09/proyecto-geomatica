@@ -81,7 +81,7 @@ def main():
     socio = socio.merge(pob[["upl_id", "poblacion"]], on="upl_id", how="left")
 
     # Reordenar columnas: upl_id, nombre, localidad, estrato_moda, poblacion, n_manzanas
-    orden = ["upl_id", "nombre", "localidad", "estrato_moda", "poblacion", "n_manzanas"]
+    orden = ["upl_id", "nombre", "localidad", "localidad_pct", "estrato_moda", "poblacion", "n_manzanas"]
     socio = socio[[c for c in orden if c in socio.columns]]
     socio = socio.sort_values("upl_id").reset_index(drop=True)
     socio.to_csv(SOCIO_CSV, index=False, encoding="utf-8")
