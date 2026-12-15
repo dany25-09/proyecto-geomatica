@@ -5,7 +5,7 @@ Proyecto Geomática 2026-II — Eje e3 (Edwin)
   - Fig. 2  Flujo del eje: descarga, grafo, Dijkstra multi-origen,
             cruce con UPL, PostGIS y figuras.
   - Fig. 7  Tres paneles (distancia a TM, distancia a SITP, idx_red)
-            recortados al área sin Sumapaz.
+            para las 30 UPL con datos.
   - Fig. 12 Rutas completas en Usme-Entrenubes y Chapinero.
             La red de cada ruta se dibuja entera, también fuera de la UPL.
 
@@ -37,7 +37,7 @@ from shapely import contains_xy, wkt
 from shapely.geometry import LineString
 from shapely.ops import unary_union
 
-from e3_comun import ACCESO_CSV, CRS, ESTACIONES_GPKG, FIG, GRAFO, cargar_upl, es_sumapaz
+from e3_comun import ACCESO_CSV, CRS, ESTACIONES_GPKG, FIG, GRAFO, cargar_upl
 
 DPI = 300
 FUENTE = (
@@ -119,7 +119,7 @@ def fig02_flujo() -> None:
     flecha(64, 59, 68, 59)
     flecha(82, 52, 82, 36)
 
-    caja(68, 22, 28, 14, "4. Cruce con las 33 UPL\nmediana por UPL\nidx_red = 0,5 TM + 0,5 SITP", "#c7eae5")
+    caja(68, 22, 28, 14, "4. Acceso en 30 UPL\nMediana de mín(TM, SITP)\nMin-max invertido", "#c7eae5")
     caja(36, 22, 28, 14, "5. PostGIS\nesquema e3: nodos, red,\nestaciones y acceso_red_upl", "#f6e7c1")
     caja(4, 22, 28, 14, "6. Figuras y CSV\nFig. 2, Fig. 7, Fig. 12\nTabla V por umbral", "#d9ead3")
     flecha(68, 29, 64, 29)
@@ -184,9 +184,9 @@ def _panel_upl(ax, g, columna, titulo, etiqueta, cmap, vmin, vmax):
 
 
 def fig07_coropletico(upl: gpd.GeoDataFrame, acceso: pd.DataFrame) -> None:
-    cols = ["upl_id", "dist_red", "dist_red_sitp", "idx_red"]
+    cols = ["upl_id", "dist_red_tm", "dist_red_sitp", "idx_red"]
     g = upl.merge(acceso[cols], on="upl_id", how="left")
-    g = g.loc[~g["nombre"].map(es_sumapaz)].copy()
+    g = g.loc[g["idx_red"].notna()].copy()
     if g.empty:
         raise RuntimeError("No quedó área urbana para la Fig. 7")
 
@@ -194,12 +194,12 @@ def fig07_coropletico(upl: gpd.GeoDataFrame, acceso: pd.DataFrame) -> None:
     _panel_upl(
         ejes[0],
         g,
-        "dist_red",
+        "dist_red_tm",
         "Distancia por red a TM",
         "Mediana caminando a TM (m)",
         "YlOrRd",
-        float(np.nanmin(g["dist_red"])),
-        float(np.nanmax(g["dist_red"])),
+        float(np.nanmin(g["dist_red_tm"])),
+        float(np.nanmax(g["dist_red_tm"])),
     )
     _panel_upl(
         ejes[1],
@@ -222,7 +222,7 @@ def fig07_coropletico(upl: gpd.GeoDataFrame, acceso: pd.DataFrame) -> None:
         1,
     )
     fig.suptitle(
-        "Acceso peatonal por red, por UPL\nSin Sumapaz, para no achicar el mapa. EPSG:9377",
+        "Acceso peatonal por red, por UPL\n30 UPL con datos. EPSG:9377",
         fontsize=12,
         y=0.98,
     )

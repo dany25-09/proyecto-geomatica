@@ -146,16 +146,16 @@
         <mxCell parent="1" id="t7" vertex="1" value="" style="rounded=0;strokeColor=#934823;fillColor=#FFFFFF;fontSize=18;fontColor=#19344A;fontStyle=0;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
           <mxGeometry x="992" y="632" width="448" height="153" as="geometry" />
         </mxCell>
-        <mxCell parent="t7" id="v49" vertex="1" value="E4   ·   Integración pendiente" style="rounded=0;strokeColor=none;fillColor=#934823;fontSize=22;fontColor=#FFFFFF;fontStyle=1;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
+        <mxCell parent="t7" id="v49" vertex="1" value="E4   ·   Integración por UPL" style="rounded=0;strokeColor=none;fillColor=#934823;fontSize=22;fontColor=#FFFFFF;fontStyle=1;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
           <mxGeometry x="0" y="0" width="448" height="44" as="geometry" />
         </mxCell>
         <mxCell parent="t7" id="v50" vertex="1" value="Cruce de E1, E2 y E3 por upl_id" style="rounded=0;strokeColor=none;fillColor=none;fontSize=20;fontColor=#19344A;fontStyle=1;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
           <mxGeometry x="6" y="50" width="436" height="30" as="geometry" />
         </mxCell>
-        <mxCell parent="t7" id="v51" vertex="1" value="Índice de acceso por UPL" style="rounded=0;strokeColor=none;fillColor=none;fontSize=20;fontColor=#40596A;fontStyle=0;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
+        <mxCell parent="t7" id="v51" vertex="1" value="60 % cobertura + 40 % índice de red" style="rounded=0;strokeColor=none;fillColor=none;fontSize=20;fontColor=#40596A;fontStyle=0;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
           <mxGeometry x="6" y="80" width="436" height="30" as="geometry" />
         </mxCell>
-        <mxCell parent="t7" id="v52" vertex="1" value="Destino previsto en PostGIS · e4.acceso_upl" style="rounded=0;strokeColor=none;fillColor=none;fontSize=20;fontColor=#40596A;fontStyle=0;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
+        <mxCell parent="t7" id="v52" vertex="1" value="Script 12 → e4.acceso_upl" style="rounded=0;strokeColor=none;fillColor=none;fontSize=20;fontColor=#40596A;fontStyle=0;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
           <mxGeometry x="6" y="110" width="436" height="30" as="geometry" />
         </mxCell>
         <mxCell id="r53" edge="1" parent="1" source="t4" target="t5" style="exitX=0.16;exitY=1;entryX=0.5;entryY=0;endArrow=block;endFill=1;endSize=8;strokeWidth=2;strokeColor=#52697B;dashed=0;rounded=0;">
@@ -164,7 +164,7 @@
         <mxCell id="r54" edge="1" parent="1" source="t4" target="t6" style="exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endFill=1;endSize=8;strokeWidth=2;strokeColor=#52697B;dashed=0;rounded=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="r55" edge="1" parent="1" source="t4" target="t7" style="exitX=0.84;exitY=1;entryX=0.5;entryY=0;endArrow=block;endFill=1;endSize=8;strokeWidth=2;strokeColor=#934823;dashed=1;rounded=0;">
+        <mxCell id="r55" edge="1" parent="1" source="t4" target="t7" style="exitX=0.84;exitY=1;entryX=0.5;entryY=0;endArrow=block;endFill=1;endSize=8;strokeWidth=2;strokeColor=#934823;dashed=0;rounded=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell parent="1" id="t8" vertex="1" value="" style="rounded=0;strokeColor=#19344A;fillColor=#FFFFFF;fontSize=18;fontColor=#19344A;fontStyle=0;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
@@ -173,7 +173,7 @@
         <mxCell parent="t8" id="v57" vertex="1" value="Consulta en QGIS" style="rounded=0;strokeColor=none;fillColor=#19344A;fontSize=22;fontColor=#FFFFFF;fontStyle=1;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
           <mxGeometry x="0" y="0" width="448" height="44" as="geometry" />
         </mxCell>
-        <mxCell parent="t8" id="v58" vertex="1" value="Capa comun.upl y tabla de atributos" style="rounded=0;strokeColor=none;fillColor=none;fontSize=20;fontColor=#19344A;fontStyle=1;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
+        <mxCell parent="t8" id="v58" vertex="1" value="Capas comun.upl y e4.acceso_upl" style="rounded=0;strokeColor=none;fillColor=none;fontSize=20;fontColor=#19344A;fontStyle=1;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
           <mxGeometry x="6" y="50" width="436" height="30" as="geometry" />
         </mxCell>
         <mxCell parent="t8" id="v59" vertex="1" value="Conexión local por el puerto 15432" style="rounded=0;strokeColor=none;fillColor=none;fontSize=20;fontColor=#40596A;fontStyle=0;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
@@ -182,8 +182,11 @@
         <mxCell id="r60" edge="1" parent="1" source="t6" target="t8" style="exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endFill=1;endSize=8;strokeWidth=2;strokeColor=#52697B;dashed=0;rounded=0;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell parent="1" id="v61" vertex="1" value="Las flechas continuas indican flujos implementados. La flecha discontinua indica la integración prevista para E4." style="rounded=0;strokeColor=none;fillColor=#EFF4F7;fontSize=19;fontColor=#19344A;fontStyle=0;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
+        <mxCell parent="1" id="v61" vertex="1" value="PostGIS validó 33 geometrías. El índice medio fue 0,4951 en 30 UPL. Las tres UPL rurales quedaron sin índice." style="rounded=0;strokeColor=none;fillColor=#EFF4F7;fontSize=19;fontColor=#19344A;fontStyle=0;fontFamily=Arial;align=center;verticalAlign=middle;spacing=0;whiteSpace=nowrap;">
           <mxGeometry x="40" y="981" width="1400" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="r62" edge="1" parent="1" source="t7" target="t6" style="exitX=0;exitY=0.5;entryX=1;entryY=0.5;endArrow=block;endFill=1;endSize=8;strokeWidth=2;strokeColor=#934823;">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

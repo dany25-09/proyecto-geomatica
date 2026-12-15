@@ -179,7 +179,7 @@ CREATE INDEX IF NOT EXISTS idx_e3_ciclorruta_geom
 CREATE TABLE IF NOT EXISTS e4.acceso_upl (
     upl_id            TEXT PRIMARY KEY REFERENCES comun.upl(upl_id),
     cob_transporte    DOUBLE PRECISION,   -- fracción de la UPL dentro del buffer (eje e2)
-    dist_peatonal_m   DOUBLE PRECISION,   -- distancia real caminando a la estación (eje e3)
+    dist_peatonal_m   DOUBLE PRECISION,   -- mediana por nodo al servicio más cercano entre TM y SITP (e3)
     m_cicloruta       DOUBLE PRECISION,   -- opcional (contexto)
     poblacion         INTEGER,            -- del eje e1
     estrato_moda      SMALLINT,           -- del eje e1

@@ -83,8 +83,8 @@ COMMENT ON TABLE e3.estaciones_transporte IS
     'nodo_id es el nodo peatonal más cercano; dist_enganche_m es esa distancia. '
     'en_red es verdadero si el enganche no supera 400 m.';
 
--- Una fila por UPL. dist_red es la distancia por red a la estación TM más cercana.
--- Sumapaz queda sin métricas (fuera del grafo). UPL02 y UPL06 sí tienen valor.
+-- Una fila por UPL. dist_red es la mediana de los mínimos por nodo entre TM y SITP.
+-- UPL01, UPL02 y UPL06 quedan sin métricas de red.
 CREATE TABLE e3.acceso_red_upl (
     upl_id              TEXT PRIMARY KEY,
     nombre              TEXT,
@@ -122,8 +122,8 @@ CREATE INDEX idx_e3_acceso_geom ON e3.acceso_red_upl USING GIST (geom);
 
 COMMENT ON TABLE e3.acceso_red_upl IS
     'Accesibilidad peatonal por UPL. dist_red = mediana de la distancia caminando '
-    'a la estación TM más cercana. dist_red_sitp es la mediana al paradero SITP. '
-    'idx_red = 0,5 * TM normalizado + 0,5 * SITP normalizado, min-max invertido '
+    'al servicio más cercano entre TM y SITP por nodo. '
+    'idx_red aplica a dist_red el min-max invertido de las 30 UPL con datos '
     '(1 = más cerca).';
 
 -- =====================================================================

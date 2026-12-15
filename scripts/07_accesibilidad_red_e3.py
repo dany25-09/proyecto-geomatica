@@ -13,14 +13,10 @@ Pasos:
      (red / recta) solo entra si la recta supera 100 m.
   5. Resume por UPL: medianas, % de nodos a 300, 500 y 800 m, medianas
      sobre manzanas residenciales (estrato 1 a 6) e idx_red.
-  6. Sumapaz queda sin métricas: no entra al grafo. UPL02 y UPL06
-     conservan los nodos que caen dentro.
+  6. Se conservan 33 filas. Las tres UPL rurales quedan sin métricas.
 
-dist_red es la mediana, por UPL, de la distancia de red a la estación TM
-más cercana. La distancia a SITP va en dist_red_sitp.
-idx_red = 0,5 * TM normalizado + 0,5 * SITP normalizado, con min-max
-invertido (1 = más cerca, 0 = más lejos), sobre las UPL que tienen las dos
-distancias.
+dist_red es la mediana de los mínimos por nodo entre TM y SITP.
+idx_red aplica min-max invertido a dist_red en las 30 UPL con datos.
 
 Manzanas: datos_crudos/manzanaestratificacion.gpkg (DEC-532).
 Si no está, se baja de
@@ -64,7 +60,6 @@ from e3_comun import (
     UMBRAL_RODEO_M,
     UMBRALES_M,
     cargar_upl,
-    es_sumapaz,
 )
 
 SNAP_MANZANA_M = 400.0
@@ -209,7 +204,7 @@ def manzanas_residenciales(
 
     mz = gpd.sjoin(mz, upl[["upl_id", "nombre", "geometry"]], predicate="within", how="inner")
     mz = mz.drop(columns=["index_right"], errors="ignore")
-    mz = mz.loc[~mz["nombre"].map(es_sumapaz)].copy()
+    mz = mz.loc[~mz["upl_id"].isin(upl.loc[upl["es_rural"], "upl_id"])].copy()
 
     arbol = cKDTree(xy)
     coords = np.column_stack([mz.geometry.x, mz.geometry.y])
@@ -222,9 +217,10 @@ def manzanas_residenciales(
     mz["recta_tm"] = distancia_recta(coords, tm)
     mz["recta_sitp"] = distancia_recta(coords, sitp)
 
+    mz["dist_min"] = np.fmin(mz["dist_tm"], mz["dist_sitp"])
     enganchadas = mz.loc[~lejos]
     por_upl = enganchadas.groupby("upl_id", as_index=False).agg(
-        dist_red_mz=("dist_tm", "median"),
+        dist_red_mz=("dist_min", "median"),
         dist_red_tm_mz=("dist_tm", "median"),
         dist_red_sitp_mz=("dist_sitp", "median"),
         n_manzanas_res=("nodo_id", "size"),
@@ -362,7 +358,7 @@ def resumir(
         "crs": f"EPSG:{CRS}",
         "n_upl": int(len(acceso)),
         "n_upl_urbanas": int((acceso["es_rural"] == 0).sum()),
-        "upl_rurales": acceso.loc[acceso["es_rural"] == 1, ["upl_id", "nombre", "dist_red"]].to_dict(
+        "upl_rurales": acceso.loc[acceso["es_rural"] == 1, ["upl_id", "nombre"]].to_dict(
             "records"
         ),
         "n_nodos_urbanos": int(len(nodos_urban)),
@@ -374,11 +370,12 @@ def resumir(
         "umbral_enganche_m": UMBRAL_ENGANCHE_M,
         "umbral_rodeo_m": UMBRAL_RODEO_M,
         "pct_nodos_con_ruta_tm": round(cobertura_nodos * 100, 1),
-        "mediana_nodos_dist_red_m": round(float(nodos_urban["dist_tm"].median()), 1),
+        "mediana_nodos_dist_red_m": round(float(nodos_urban["dist_min"].median()), 1),
         "mediana_nodos_dist_tm_m": round(float(nodos_urban["dist_tm"].median()), 1),
         "mediana_nodos_dist_sitp_m": round(float(nodos_urban["dist_sitp"].median()), 1),
         "mediana_nodos_recta_tm_m": round(float(nodos_urban["recta_tm"].median()), 1),
         "mediana_nodos_recta_sitp_m": round(float(nodos_urban["recta_sitp"].median()), 1),
+        "mediana_nodos_factor_rodeo": round(float(nodos_urban["factor_min"].median()), 3),
         "mediana_nodos_factor_rodeo_tm": round(float(nodos_urban["factor_tm"].median()), 3),
         "pct_nodos_red_tm_500": pct_global("bajo_tm_500"),
         "pct_nodos_red_sitp_500": pct_global("bajo_sitp_500"),
@@ -387,15 +384,16 @@ def resumir(
         "pct_manzanas_red_tm_500": ciudad_pct("manzanas", "TM", "red", 500),
         "pct_manzanas_recta_tm_500": ciudad_pct("manzanas", "TM", "recta", 500),
         "mediana_upl_dist_red_m": round(float(urbano["dist_red"].median()), 1),
+        "mediana_upl_dist_tm_m": round(float(urbano["dist_red_tm"].median()), 1),
         "mediana_upl_dist_sitp_m": round(float(urbano["dist_red_sitp"].median()), 1),
         "mediana_upl_factor_rodeo": round(float(urbano["factor_rodeo"].median()), 3),
-        "mejor_upl_tm": {
+        "mejor_upl": {
             "upl_id": mejor["upl_id"],
             "nombre": mejor["nombre"],
             "dist_red_m": round(float(mejor["dist_red"]), 1),
             "idx_red": round(float(mejor["idx_red"]), 3),
         },
-        "peor_upl_tm": {
+        "peor_upl": {
             "upl_id": peor["upl_id"],
             "nombre": peor["nombre"],
             "dist_red_m": round(float(peor["dist_red"]), 1),
@@ -450,11 +448,13 @@ def main() -> None:
     recta_tm = distancia_recta(xy, tm)
     recta_sitp = distancia_recta(xy, sitp)
 
-    nodos = asignar_upl(ids, xy, upl)
+    nodos = asignar_upl(ids, xy, upl.loc[~upl["es_rural"]])
     base = pd.DataFrame(
         {
             "nodo_id": ids,
             "dist_tm": dist_tm,
+            "dist_min": np.fmin(dist_tm, dist_sitp),
+            "factor_min": factor(np.fmin(dist_tm, dist_sitp), np.fmin(recta_tm, recta_sitp)),
             "dist_sitp": dist_sitp,
             "recta_tm": recta_tm,
             "recta_sitp": recta_sitp,
@@ -478,15 +478,15 @@ def main() -> None:
         tm,
         sitp,
     )
-    print(f"  manzanas en el estudio (sin Sumapaz): {len(mz_det)}", flush=True)
+    print(f"  manzanas en el estudio (sin las tres UPL rurales): {len(mz_det)}", flush=True)
 
     agg = {
-        "dist_red": ("dist_tm", "median"),
+        "dist_red": ("dist_min", "median"),
         "dist_red_tm": ("dist_tm", "median"),
         "dist_red_sitp": ("dist_sitp", "median"),
         "dist_recta_tm": ("recta_tm", "median"),
         "dist_recta_sitp": ("recta_sitp", "median"),
-        "factor_rodeo": ("factor_tm", "median"),
+        "factor_rodeo": ("factor_min", "median"),
         "factor_rodeo_tm": ("factor_tm", "median"),
         "factor_rodeo_sitp": ("factor_sitp", "median"),
         "n_nodos": ("nodo_id", "size"),
@@ -505,32 +505,19 @@ def main() -> None:
     acceso = acceso.merge(mz_upl, on="upl_id", how="left")
     acceso["es_rural"] = acceso["es_rural"].astype(int)
     metricas = [c for c in acceso.columns if c not in ("upl_id", "nombre", "es_rural", "geometry")]
-    fuera = acceso["nombre"].map(es_sumapaz)
+    fuera = acceso["es_rural"].eq(1)
     acceso.loc[fuera, metricas] = np.nan
     acceso.loc[fuera, "n_nodos"] = 0
 
-    con_dato = acceso["dist_red"].notna() & acceso["dist_red_sitp"].notna() & ~fuera
-    acceso["idx_red"] = np.nan
-    if not con_dato.any():
-        raise RuntimeError("No hay dist_red para armar idx_red")
-    acceso.loc[con_dato, "idx_red"] = (
-        0.5 * norm_inv(acceso.loc[con_dato, "dist_red"]).to_numpy()
-        + 0.5 * norm_inv(acceso.loc[con_dato, "dist_red_sitp"]).to_numpy()
-    )
-
-    for uid in ("UPL02", "UPL06"):
-        valor = acceso.loc[acceso["upl_id"] == uid, "dist_red"]
-        if valor.empty or pd.isna(valor.iloc[0]):
-            raise RuntimeError(f"{uid} quedó sin distancia de red. Faltan nodos dentro de la UPL.")
-    if acceso.loc[fuera, "dist_red"].notna().any():
-        raise RuntimeError("Sumapaz no debería tener dist_red")
+    distancias = acceso.loc[~fuera, "dist_red"]
+    if len(distancias) != 30 or not np.isfinite(distancias).all():
+        raise RuntimeError("Se requieren distancias finitas en las 30 UPL no rurales")
+    acceso["idx_red"] = norm_inv(distancias)
 
     acceso = redondear(acceso)
     tabla = acceso.drop(columns=["geometry"]).sort_values("upl_id")
     sensibilidad = tabla_sensibilidad(tabla)
-    sumapaz_ids = set(upl.loc[upl["nombre"].map(es_sumapaz), "upl_id"])
-    nodos_ciudad = nodos.loc[~nodos["upl_id"].isin(sumapaz_ids)].copy()
-    ciudad = tabla_ciudad(nodos_ciudad, mz_det)
+    ciudad = tabla_ciudad(nodos, mz_det)
 
     ACCESO_CSV.parent.mkdir(exist_ok=True)
     tabla.to_csv(ACCESO_CSV, index=False, encoding="utf-8")

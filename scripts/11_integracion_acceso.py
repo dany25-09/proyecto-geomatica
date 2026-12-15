@@ -9,7 +9,7 @@ Entradas:
 
 Índice de acceso (plan §4.4), dominado por el transporte público:
     idx_acceso = w1 * cob_transporte + w2 * idx_red          con w1 + w2 = 1
-    w1 = 0.60  (cobertura por áreas de servicio a estaciones TM/SITP)
+    w1 = 0.60  (cobertura por áreas de servicio a estaciones troncales TM)
     w2 = 0.40  (accesibilidad real por red peatonal)
 Ambos insumos están en escala 0–1 (cob_transporte es fracción cubierta; idx_red ya normalizado).
 
