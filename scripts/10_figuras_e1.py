@@ -6,19 +6,22 @@ Figuras que produce este script (las que NO dependen de otros ejes):
   - Fig. 1  (T4): Mapa de localización — Bogotá + sus 33 UPL, etiquetadas y coloreadas por estrato moda.
   - Fig. 11 (T5): Barras de % de población por estrato socioeconómico.
 
-Figura preparada pero BLOQUEADA (depende del índice de acceso de Sebastián/Edwin, aún inexistente):
-  - Fig. 9 (T5): Acceso promedio por estrato. Requiere la columna de acceso por UPL
-    (p. ej. cob_transporte o idx_acceso). Se genera cuando exista csv/acceso_upl.csv.
+Figuras del cruce acceso–estrato (requieren csv/acceso_upl.csv, salida de 11_integracion_acceso.py):
+  - Fig. 9  (T5): Acceso promedio por estrato (barras con media ± desviación).
+  - Fig. 10 (cierre): Dispersión acceso vs. estrato por UPL, con tendencia y correlación.
+  Si acceso_upl.csv no existe, ambas se omiten con un aviso (no rompen el resto).
 
 Entradas:
   - datos_procesados/upl_9377.gpkg      (capa base UPL, EPSG:9377)
   - csv/e1_socioeconomico.csv           (upl_id, nombre, estrato_moda, poblacion, ...)
   - csv/e1_estadistica_estrato.csv      (estrato, n_upl, poblacion, pct_poblacion)
+  - csv/acceso_upl.csv                  (upl_id, estrato_moda, idx_acceso, ...) [integración]
 
 Salidas (carpeta figuras/):
   - figuras/fig01_localizacion.png
   - figuras/fig11_poblacion_estrato.png
-  - figuras/fig09_acceso_estrato.png    (solo si hay datos de acceso)
+  - figuras/fig09_acceso_estrato.png
+  - figuras/fig10_dispersion_acceso_estrato.png
 """
 
 from pathlib import Path
@@ -194,38 +197,122 @@ def fig11_poblacion_estrato():
     print(f"  -> {out}")
 
 
-# ---------------------------------------------------------------------------
-# Fig. 9 — Acceso promedio por estrato (BLOQUEADA hasta tener acceso por UPL)
-# ---------------------------------------------------------------------------
-def fig09_acceso_estrato(socio: pd.DataFrame):
+def _cargar_acceso(socio: pd.DataFrame):
+    """Une el CSV integrado de acceso con el estrato. Devuelve (df, col_acc) o (None, None)."""
     if not ACCESO_CSV.exists():
-        print(f"  [Fig.9] PENDIENTE: no existe {ACCESO_CSV.name} "
-              "(índice de acceso de otros ejes). Se omite por ahora.")
-        return
+        return None, None
     acc = pd.read_csv(ACCESO_CSV, dtype={"upl_id": str})
-    col_acc = next((c for c in ("idx_acceso", "cob_transporte", "dist_red")
+    col_acc = next((c for c in ("idx_acceso", "cob_transporte", "idx_red")
                     if c in acc.columns), None)
     if col_acc is None:
-        print("  [Fig.9] PENDIENTE: acceso_upl.csv no trae columna de acceso reconocida.")
+        return None, None
+    cols = ["upl_id", col_acc]
+    df = (socio[["upl_id", "nombre", "estrato_moda"]]
+          .merge(acc[cols], on="upl_id", how="inner")
+          .dropna(subset=["estrato_moda", col_acc]))
+    df["estrato_moda"] = df["estrato_moda"].astype(int)
+    return df, col_acc
+
+
+# ---------------------------------------------------------------------------
+# Fig. 9 — Acceso promedio por estrato (barras con media ± desviación)
+# ---------------------------------------------------------------------------
+def fig09_acceso_estrato(socio: pd.DataFrame):
+    df, col_acc = _cargar_acceso(socio)
+    if df is None:
+        print(f"  [Fig.9] PENDIENTE: falta {ACCESO_CSV.name} o la columna de acceso. Se omite.")
         return
 
-    df = socio.merge(acc[["upl_id", col_acc]], on="upl_id", how="inner").dropna(
-        subset=["estrato_moda", col_acc])
-    prom = df.groupby("estrato_moda")[col_acc].mean().reset_index()
+    g = df.groupby("estrato_moda")[col_acc]
+    stats = g.agg(["mean", "std", "count"]).reset_index()
+    stats["std"] = stats["std"].fillna(0.0)  # estratos con 1 sola UPL
 
     fig, ax = plt.subplots(figsize=(7.0, 4.2))
-    ax.bar(prom["estrato_moda"].astype(int).astype(str), prom[col_acc],
-           color=[COLOR_ESTRATO.get(int(e), COLOR_SINDATO) for e in prom["estrato_moda"]],
-           edgecolor="#333333", linewidth=0.6)
+    x = stats["estrato_moda"].astype(str)
+    barras = ax.bar(x, stats["mean"],
+                    yerr=stats["std"], capsize=4,
+                    color=[COLOR_ESTRATO.get(int(e), COLOR_SINDATO) for e in stats["estrato_moda"]],
+                    edgecolor="#333333", linewidth=0.6, error_kw=dict(lw=0.8, ecolor="#555555"))
+
+    for b, m, n in zip(barras, stats["mean"], stats["count"]):
+        ax.annotate(f"{m:.2f}\n(n={int(n)})",
+                    xy=(b.get_x() + b.get_width() / 2, b.get_height()),
+                    xytext=(0, 4), textcoords="offset points",
+                    ha="center", va="bottom", fontsize=7)
+
     ax.set_xlabel("Estrato socioeconómico (moda por UPL)", fontsize=9)
-    ax.set_ylabel(f"Acceso promedio ({col_acc})", fontsize=9)
+    ax.set_ylabel("Índice de acceso al transporte público\n(promedio por estrato, 0–1)", fontsize=9)
     ax.set_title("Acceso promedio al transporte público por estrato", fontsize=10)
+    ax.set_ylim(0, min(1.0, (stats["mean"] + stats["std"]).max() * 1.25))
     ax.grid(axis="y", linestyle=":", alpha=0.5)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+
     fig.tight_layout()
     out = FIG / "fig09_acceso_estrato.png"
     fig.savefig(out, dpi=DPI, bbox_inches="tight")
     plt.close(fig)
-    print(f"  -> {out}")
+    print(f"  -> {out}  (métrica de acceso: {col_acc})")
+
+
+# ---------------------------------------------------------------------------
+# Fig. 10 — Dispersión acceso vs. estrato por UPL (correlación)
+# ---------------------------------------------------------------------------
+def fig10_dispersion_acceso_estrato(socio: pd.DataFrame):
+    df, col_acc = _cargar_acceso(socio)
+    if df is None:
+        print(f"  [Fig.10] PENDIENTE: falta {ACCESO_CSV.name} o la columna de acceso. Se omite.")
+        return
+
+    x = df["estrato_moda"].to_numpy(dtype=float)
+    y = df[col_acc].to_numpy(dtype=float)
+
+    # Correlaciones (Pearson y Spearman). scipy si está; si no, numpy para Pearson.
+    try:
+        from scipy.stats import pearsonr, spearmanr
+        r_p, p_p = pearsonr(x, y)
+        r_s, p_s = spearmanr(x, y)
+        txt = f"Pearson r = {r_p:.2f} (p = {p_p:.3f})\nSpearman ρ = {r_s:.2f} (p = {p_s:.3f})"
+    except Exception:  # noqa: BLE001
+        r_p = float(np.corrcoef(x, y)[0, 1])
+        orden_x = pd.Series(x).rank().to_numpy()
+        orden_y = pd.Series(y).rank().to_numpy()
+        r_s = float(np.corrcoef(orden_x, orden_y)[0, 1])
+        txt = f"Pearson r = {r_p:.2f}\nSpearman ρ = {r_s:.2f}"
+
+    fig, ax = plt.subplots(figsize=(7.0, 4.6))
+
+    # Puntos coloreados por estrato; dispersión horizontal leve (jitter) para no solapar
+    rng = np.random.default_rng(42)
+    jitter = rng.uniform(-0.12, 0.12, size=len(x))
+    ax.scatter(x + jitter, y,
+               c=[COLOR_ESTRATO.get(int(e), COLOR_SINDATO) for e in x],
+               edgecolor="#333333", linewidth=0.5, s=55, zorder=3)
+
+    # Recta de regresión lineal (tendencia)
+    b1, b0 = np.polyfit(x, y, 1)
+    xs = np.linspace(x.min() - 0.3, x.max() + 0.3, 50)
+    ax.plot(xs, b0 + b1 * xs, color="#111111", lw=1.3, ls="--", zorder=2,
+            label="Tendencia lineal")
+
+    # Caja con los coeficientes
+    ax.text(0.98, 0.04, txt, transform=ax.transAxes, ha="right", va="bottom",
+            fontsize=8, bbox=dict(boxstyle="round", facecolor="white", edgecolor="#999999"))
+
+    ax.set_xlabel("Estrato socioeconómico (moda por UPL)", fontsize=9)
+    ax.set_ylabel("Índice de acceso al transporte público (0–1)", fontsize=9)
+    ax.set_title("Relación entre acceso al transporte público y estrato por UPL", fontsize=10)
+    ax.set_xticks(sorted(set(int(v) for v in x)))
+    ax.grid(linestyle=":", alpha=0.5)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.legend(loc="upper left", fontsize=8, framealpha=0.9)
+
+    fig.tight_layout()
+    out = FIG / "fig10_dispersion_acceso_estrato.png"
+    fig.savefig(out, dpi=DPI, bbox_inches="tight")
+    plt.close(fig)
+    print(f"  -> {out}  (métrica de acceso: {col_acc}; r_Pearson={r_p:.3f}, ρ_Spearman={r_s:.3f})")
 
 
 def main():
@@ -234,6 +321,7 @@ def main():
     fig01_localizacion(upl)
     fig11_poblacion_estrato()
     fig09_acceso_estrato(socio)
+    fig10_dispersion_acceso_estrato(socio)
     print("Listo.")
 
 
